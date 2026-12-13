@@ -21,6 +21,7 @@
 3. **紅線檔案永不提交**：嚴禁提交 `.env`（`.env.example` 除外）、`*.key`、`*.pem`、`*.crt`、`*.p12`、`*.db*`、`*.log`、`data/`、`backups/`、`dist/`、`build/`、`node_modules/`、`.agent-locks/`、`.worktree-env.json` 與 `$null`。
 4. **嚴禁改寫歷史 `changelog.md`**：只可於最頂部新增版本條目，既有歷史版本必須一字不動。
 5. **嚴禁未授權 Merge**：未集齊 Gate 1 自審 ＋ Gate 2 三獨立審查 Agent `APPROVE` ＋ Gate 3 Developer 明確批准前，禁止執行 `gh pr merge` 或 `git merge`。
+6. **Leader 為 Developer 單一互動介面**：Leader 只做協調、拆解、派工、監控、彙報與 Gate 3 呈交，**嚴禁親自撰寫業務程式碼**；Worker 不得繞過 Leader 直接向 Developer 要求變更。
 
 ---
 
@@ -31,6 +32,7 @@
 | **新 Agent 冷啟動／接手任務** | [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md) | 60 秒內對齊 Non-Goals 與 Core Invariants；接手 Worktree 時跑 `worktree-manager.mjs brief` |
 | **檢索特定模組隱性陷阱** | [`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md) | 依修改路徑查表，**僅讀取路徑重疊之主題筆記** |
 | **Leader 多 Agent 分波次編排** | [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) | 拆解 Wave、劃定互斥 `--paths`、監控 `status` 與 `N×N` 衝突矩陣 |
+| **Leader 多工派工、Developer 彙報與 Gate 2 自動調度** | [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) | 以 Cut & Dispatch 契約派工、只回報里程碑／決策／風險、Gate 1 後自動派三個獨立審查員 |
 | **開工分支與 Worktree 隔離** | [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) | 先跑 `preflight-git.mjs` 或 `worktree-manager.mjs create`，登記租約後方可改檔 |
 | **重大任務規劃與交接** | [`plans/00-handoff-index.md`](plans/00-handoff-index.md) | 參照 [`plans/_template-plan.md`](plans/_template-plan.md) 鎖定 `Owned Paths` 與 `Out-of-Scope` |
 | **安全審查（Gate 1 前哨自審）** | [`SECURITY.md`](SECURITY.md) | 提交 PR 前逐項核對七大安全領域，修正全部 A 級及未豁免 B 級問題 |
@@ -46,7 +48,7 @@
 node scripts/preflight-git.mjs --branch <type>/td-XXX-<slug> --main main
 node scripts/worktree-manager.mjs create --agent <id> --task TD-XXX --branch <type>/td-XXX-<slug> --paths <csv>
 node scripts/worktree-manager.mjs verify-scope --agent <id> --main main
-node scripts/worktree-manager.mjs status --main main
+node scripts/worktree-manager.mjs status --main main --json
 node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
 node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs

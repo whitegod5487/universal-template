@@ -76,10 +76,25 @@ node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs
 
 ---
 
-## 7. 結案與四方 Merge Gate 檢查表
+## 7. Leader 派工與 Gate 2 交接
+
+- **Dispatch Owner**：`<Leader Agent ID>`
+- **Worker Agent**：`<agent-id>`
+- **Wave／依賴**：`<Wave N / 前置 TD>`
+- **互斥 Owned Paths**：`<csv>`
+- **Gate 2 Dispatcher**：`<Leader 或專責 Dispatcher；不得為實作者>`
+- **Review Packet 位置**：`<PR 描述／計畫書附錄／commit SHA>`
+- **Developer 里程碑摘要**：`<僅列里程碑、決策、風險、Gate 3>`
+
+---
+
+## 8. 結案與四方 Merge Gate 檢查表
 
 - [ ] 開工前已執行 `scripts/preflight-git.mjs` / `worktree-manager.mjs create` 並正確於獨立 Branch / Worktree 開發
+- [ ] 已依 Cut & Dispatch 契約派工（派工單欄位齊備、`ownedPaths` 互斥）
 - [ ] 已執行 `worktree-manager.mjs verify-scope`，確認零越界修改 `Owned Paths` 外檔案
+- [ ] Gate 2 三份獨立報告已彙整，未把 `BLOCK` 平均成 `APPROVE`
+- [ ] Developer 僅接收高信噪比里程碑摘要，未收到原始日誌或逐行 diff
 - [ ] **Gate 1**：已完成任務前自我安全審查（[`SECURITY.md`](../SECURITY.md)），無未解決 A/B 級問題
 - [ ] **Gate 2 — Agent 1（獨立安全審查員）**：`APPROVE`
 - [ ] **Gate 2 — Agent 2（獨立衝突與回歸測試員）**：`APPROVE`（`git merge-tree` 零衝突 ＋ 全套測試實跑通過）
