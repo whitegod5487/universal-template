@@ -5,6 +5,46 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.4 — 2026-12-14（TD-006 post-merge 治理缺口結案 — TD-011）
+
+處理 `TD-006` 在缺少本地 Gate 2 證據下已合併（`126db5e`）的治理缺口：補做 post-merge 三獨立審查、移除 `To Do List.md` 的「臨時歸檔」例外、更新交接索引狀態，並把 2 個 B 級 finding 對映到後續修復 TD。`v0.3.0` 歷史完全不動。
+
+### 變更（Changed）
+
+- [`To Do List.md`](To%20Do%20List.md)：移除「臨時歸檔」例外，恢復「Gate 3 批准且 Merge 後方可移入已完成」單一規則；`TD-011` 條目改寫為 post-merge 治理缺口結案；`TD-006` 狀態如實標為「稽核中：B#2 已由 TD-011 關閉，B#1 待 TD-008」。
+- [`plans/00-handoff-index.md`](plans/00-handoff-index.md)：`04`／`TD-006` 狀態更新為「已合併 `126db5e`（`v0.3.0`）；post-merge Gate 2 稽核中」。
+
+### Post-Merge Gate 2 稽核結果（`reviewed_sha = 126db5e`）
+
+| 角色 | Verdict | 主要發現 |
+| :--- | :--- | :--- |
+| Agent 1（安全） | `APPROVE` | 0 A／0 未豁免 B；C：重審例外需留痕、`To Do List` 臨時歸檔治理縫隙、v0.3.0 錨點 4/4 漏列 |
+| Agent 2（衝突與回歸） | `APPROVE` | 11 檔 docs-only、merge-tree 零衝突、測試與守衛通過；B：`AGENTS.md:23` 紅線 5 與 Tier 1／D5 縮減重審例外不一致（`CI-TD006-01`） |
+| Agent 3（目標與防漂移） | `BLOCK` | B#1：`AGENTS.md:23` 同上（`GA-TD006-01`）；B#2：`To Do List.md:45` 臨時歸檔例外（`GA-TD006-02`）；另有 C/D 級文件殘項 |
+
+### Finding 定義與修復對映
+
+- `CI-TD006-01`／`GA-TD006-01`（B）：`AGENTS.md:23` 紅線 5 的絕對「三份 APPROVE」表述與 `docs/MULTI_AGENT_ORCHESTRATION.md:225`、`docs/REVIEW_AGENTS.md:88`、`DECISIONS.md` D5 的「縮減重審」例外互相矛盾；由 `TD-008` R-03 修復（同步補「SECURITY 類 finding 一律三方全量重審」）。
+- `GA-TD006-02`（B）：`To Do List.md:45` 允許 Gate 3／Merge 前移入已完成並自我授權「臨時歸檔」例外；由 `TD-011` 修復（已移除）。
+- `O-03` 對映：Gate 3 追認報告必須附前輪 A／B／C 報告；重審必須引用前次 finding ID 並標記 `FIXED`／`NOT FIXED`／`REGRESSED`（已保留於 `plans/04...` D5 與 `docs/REVIEW_AGENTS.md` §5）。
+- 殘留 C/D/E 級：`plans/04...:429` 章節殘句、`plans/_template-plan.md` 派工欄位合併、`REVIEW_AGENTS.md:28` 硬編 `plans/04` 路徑等，已記錄供後續文件潤飾。
+
+### Gate 2（TD-011 本身，三份獨立審查，`reviewed_sha = 7d27652`）
+
+- Agent 1（安全）：`APPROVE`。
+- Agent 2（衝突與回歸）：`APPROVE`。
+- Agent 3（目標與防漂移）：`APPROVE`。
+- 0 個 A／B 級；D 級殘項（finding ID 定義、`O-03` 對映、TD-006 區位）已於本條目與 To Do List 補記。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`，`changelogChecked=true`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（11/11）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td011 --main main`：PASS（`SCOPE_OK`，2 檔）。
+- `git merge-tree --write-tree afbe5c9 7d27652`：exit 0（零衝突）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併，並接受 D 級殘項。
+
 ## v0.3.3 — 2026-12-14（TD-006 計畫文件 C 級清整 — TD-009）
 
 清整 `TD-006` 計畫書的失效敘述、章節編號與決策條文語氣，並補上可驗證的檢查指令；不改寫任何歷史版本，也不改變核心決策語意（D5 僅收緊並補 finding 追蹤）。
