@@ -67,9 +67,11 @@ flowchart TD
 | [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛 |
 | [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) | 零依賴全庫文檔防腐化驗證器（行數預算、防漂移結構、死鏈、導覽同步、記憶新鮮度） |
 | [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs) | 零依賴本機 Leader TUI：Developer 輸入、Leader 模板輸出、session-only API Key 與輸出脫敏（不連網、不開埠） |
+| [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs) | 零依賴本機 Leader Web UI：僅綁 `127.0.0.1`、一次性 session token、CSP、Developer 輸入／Leader 輸出／可選 API Key（不落檔、不連外） |
 | [`tests/baseline.test.mjs`](tests/baseline.test.mjs) | 零依賴基線驗證與零殘留佔位符測試 |
 | [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) | 零依賴治理腳本與多 Worktree 編排整合測試套件 |
 | [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) | Leader UI 單元與 CLI 測試（密鑰不洩漏、報告驗證、dry-run 無副作用） |
+| [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) | Leader Web UI 測試（token 閘門、Host/Origin、CSP、Key 脫敏、body 上限、靜態資源） |
 
 ---
 
@@ -80,6 +82,7 @@ node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
 node scripts/leader-ui.mjs --help
 node scripts/leader-ui.mjs --prompt-key
+node scripts/leader-ui-web.mjs --open
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs

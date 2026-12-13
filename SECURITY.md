@@ -60,6 +60,15 @@
 - [ ] 本機 UI 預設不連網、不開 TCP 埠；若未來引入外部 API，須另立 ADR、固定 HTTPS allowlist、`--allow-network` 明確啟用、測試禁用真實網路。
 - [ ] 文件必須提醒截圖、終端 scrollback 與 shell history 仍屬人類操作風險，建議以密碼管理器注入環境變數。
 
+#### 本機 Leader Web UI 補充（`TD-014` web variant）
+
+- [ ] 僅綁定 `127.0.0.1`（禁止 `0.0.0.0`），啟動時產生一次性 session token；所有 `/api/*` 必須帶 `X-Session-Token`，且以 timing-safe 比較驗證。
+- [ ] 僅接受 `Host`／`Origin` 為 `127.0.0.1`／`localhost`／`[::1]` 的請求；不送出 CORS 標頭；`GET /` 需 URL token。
+- [ ] 回應須含 `Content-Security-Policy`（`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`）、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Cache-Control: no-store`。
+- [ ] 請求 body 上限 64KB；超過回 `413`；靜態資源不得包含 token；瀏覽器以 `textContent` 渲染，禁用 `innerHTML`。
+- [ ] API Key 僅存在瀏覽器記憶體與單次請求 body；伺服器不落檔、不寫日誌、不回顯；回應一律經 `redactSecret`。
+- [ ] 預設不呼叫任何外部 API；若未來引入，須另立 ADR、HTTPS allowlist、`--allow-network` 明確啟用、測試禁用真實網路。
+
 ### 領域 2：身份驗證、工作階段與權限控制（AuthN / Session / AuthZ）
 - [ ] 所有新增或修改之端點／指令／操作均明確套用認證檢查（未登入一律回 `401`，不洩漏內部狀態）。
 - [ ] 明確實施角色與資源擁有權檢查（RBAC / ABAC / **IDOR 防護**：不可僅憑傳入 `id` 讀取或修改他人資源）。
