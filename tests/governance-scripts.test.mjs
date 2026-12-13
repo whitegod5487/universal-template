@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -16,7 +16,10 @@ import { fileURLToPath } from 'node:url';
 
 import {
   claimLease,
+  detectBaseRef,
   heartbeatLease,
+  inspectPreflight,
+  validateGitRef,
 } from '../scripts/preflight-git.mjs';
 import {
   buildAgentBrief,
@@ -194,6 +197,142 @@ test('preflight-git blocks duplicate task/branch collisions, warns/blocks scope 
     const hb = heartbeatLease({ cwd: repoDir, agentId: 'worker-a' });
     assert.equal(hb.ok, true);
     assert.ok(hb.payload.updatedAt);
+  } finally {
+    rmSync(sandboxDir, { recursive: true, force: true });
+  }
+});
+
+test('preflight-git enforces ref whitelist for main/branch, fails closed, and keeps errors redacted', () => {
+  const validRefs = [
+    'main',
+    'master',
+    'origin/main',
+    'feat/td-004-preflight-ref-whitelist',
+    'release/2026.12',
+  ];
+  for (const ref of validRefs) {
+    assert.equal(validateGitRef(ref, '--main'), ref);
+  }
+
+  const unsafeRefs = [
+    '',
+    '-main',
+    '--upload-pack=evil',
+    'main..backup',
+    'main;touch pwned',
+    '$(touch pwned)',
+    'main\nSECRET=1',
+    'refs/heads/main\u0000',
+    'main branch',
+  ];
+  for (const ref of unsafeRefs) {
+    assert.throws(() => validateGitRef(ref, '--main'), /無效的 --main/);
+  }
+
+  // 錯誤訊息不得回顯原始輸入（含敏感疑似值或控制字元）
+  const secretLikeRef = `${['ghp', 'A'.repeat(24)].join('_')};rm -rf /`;
+  try {
+    validateGitRef(secretLikeRef, '--branch');
+    assert.fail('expected validateGitRef to reject secret-like ref');
+  } catch (error) {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /^無效的 --branch/);
+    assert.ok(!error.message.includes('ghp_'));
+    assert.ok(!error.message.includes('rm -rf'));
+    assert.ok(!error.message.includes('\n'));
+  }
+
+  const { sandboxDir, repoDir } = initGitSandbox();
+  try {
+    assert.deepEqual(detectBaseRef(repoDir, 'main'), { mainBranch: 'main', baseRef: 'main' });
+    assert.throws(() => detectBaseRef(repoDir, '--upload-pack=evil'), /無效的 --main/);
+
+    const scriptPath = join(REPO_ROOT, 'scripts', 'preflight-git.mjs');
+    const cliOk = spawnSync(
+      process.execPath,
+      [scriptPath, '--main', 'main', '--branch', 'feat/td-004-cli-ok'],
+      { cwd: repoDir, encoding: 'utf8', shell: false },
+    );
+    assert.equal(cliOk.status, 0);
+    assert.match(cliOk.stdout, /MODE=BRANCH/);
+
+    const okRes = inspectPreflight({ cwd: repoDir, main: 'main', branch: 'feat/td-004-ref-ok' });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.mode, 'BRANCH');
+
+    const badMainRes = inspectPreflight({
+      cwd: repoDir,
+      main: '--upload-pack=evil',
+      branch: 'feat/td-004-ref-ok',
+    });
+    assert.equal(badMainRes.ok, false);
+    assert.match(badMainRes.error, /無效的 --main/);
+    assert.ok(!badMainRes.error.includes('--upload-pack'));
+
+    const badBranchRes = inspectPreflight({
+      cwd: repoDir,
+      main: 'main',
+      branch: 'feat/td-004;touch-pwned',
+    });
+    assert.equal(badBranchRes.ok, false);
+    assert.match(badBranchRes.error, /無效的 --branch/);
+    assert.ok(!badBranchRes.error.includes('touch-pwned'));
+
+    for (const badBranch of [
+      '-b',
+      'feat/td-004..x',
+      'feat/td-004;touch-pwned',
+      'feat/td-004\nSECRET=1',
+    ]) {
+      assert.throws(
+        () =>
+          claimLease({
+            cwd: repoDir,
+            agentId: 'worker-bad-ref',
+            task: 'TD-104',
+            branch: badBranch,
+            paths: 'src/auth',
+          }),
+        /無效的 branch/,
+      );
+    }
+    assert.equal(existsSync(join(repoDir, '.agent-locks', 'worker-bad-ref.json')), false);
+
+    const okLease = claimLease({
+      cwd: repoDir,
+      agentId: 'worker-ref-ok',
+      task: 'TD-105',
+      branch: 'sec/td-105-ref-ok',
+      paths: 'src/auth',
+    });
+    assert.equal(okLease.ok, true);
+    assert.equal(okLease.payload.branch, 'sec/td-105-ref-ok');
+
+    const cliBadMain = spawnSync(process.execPath, [scriptPath, '--main', '--upload-pack=evil'], {
+      cwd: repoDir,
+      encoding: 'utf8',
+      shell: false,
+    });
+    assert.equal(cliBadMain.status, 2);
+    assert.match(cliBadMain.stderr, /\[preflight\] ERROR: 無效的 --main/);
+    assert.ok(!cliBadMain.stderr.includes('--upload-pack'));
+
+    const cliBadBranch = spawnSync(
+      process.execPath,
+      [scriptPath, '--main', 'main', '--branch', 'feat/x;id'],
+      { cwd: repoDir, encoding: 'utf8', shell: false },
+    );
+    assert.equal(cliBadBranch.status, 2);
+    assert.match(cliBadBranch.stderr, /無效的 --branch/);
+
+    const cliBadClaim = spawnSync(
+      process.execPath,
+      [scriptPath, '--claim', 'worker-cli-bad', '--task', 'TD-106', '--branch', '-x'],
+      { cwd: repoDir, encoding: 'utf8', shell: false },
+    );
+    assert.equal(cliBadClaim.status, 1);
+    assert.match(cliBadClaim.stderr, /無效的 branch/);
+    assert.equal(existsSync(join(repoDir, '.agent-locks', 'worker-cli-bad.json')), false);
   } finally {
     rmSync(sandboxDir, { recursive: true, force: true });
   }
