@@ -31,7 +31,7 @@
 
 - `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：通過（`[docs] DOCS_VERIFY_OK (v0.3.0)`）。
 - `node scripts/ci-guard.mjs --base origin/main`：通過（`CI_GUARD_OK`，`changelogChecked=true`）。
-- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：9 項測試全數通過。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：**10 項全數通過**（rebase 至 `79cf10a` 後測試基數，含 TD-003 新增 1 項；撰寫時為 9 項）。
 - `node scripts/worktree-manager.mjs verify-scope --agent worker-td006 --main main`：`SCOPE_OK`，11 個變更檔案零越界。
 - `git diff --check`：無輸出（exit 0），無空白／行尾錯誤；`AGENTS.md` 55 行、`docs/agent-notes/PROJECT_CONTEXT.md` 48 行（以 LF 計）。
 - 內容錨點以 Node 精確字串檢查 4/4 `FOUND`（`Leader 作為 Developer 單一互動介面`、`Leader 純協調`、`Gate 2 派工包`、`Leader 為 Developer 單一互動介面`）。
