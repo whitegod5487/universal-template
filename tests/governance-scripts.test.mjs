@@ -25,6 +25,7 @@ import {
   createManagedWorktree,
   gcStaleLeases,
   getOrchestrationStatus,
+  pathKey,
   verifyAgentScope,
 } from '../scripts/worktree-manager.mjs';
 import { verifyDocs } from '../scripts/verify-docs.mjs';
@@ -448,4 +449,34 @@ test('ci-guard validates TD-XXX PR title convention and supports --pr-title-env 
       },
     );
   });
+});
+
+test('worktree-manager pathKey normalizes Windows drive/path casing and blocks primary-root cleanup', () => {
+  assert.equal(pathKey('C:\\Temp\\Repo', 'win32'), pathKey('c:\\temp\\repo', 'win32'));
+  assert.notEqual(pathKey('/tmp/Repo', 'linux'), pathKey('/tmp/repo', 'linux'));
+
+  const { sandboxDir, repoDir } = initGitSandbox();
+  try {
+    claimLease({
+      cwd: repoDir,
+      agentId: 'primary-guard',
+      task: 'TD-999',
+      branch: 'sec/td-999-guard-check',
+    });
+
+    const lockFile = join(repoDir, '.agent-locks', 'primary-guard.json');
+    const lockData = JSON.parse(readFileSync(lockFile, 'utf8'));
+    lockData.worktreePath =
+      process.platform === 'win32'
+        ? repoDir.replace(/^([A-Za-z]):/, (_, d) => `${d === d.toUpperCase() ? d.toLowerCase() : d.toUpperCase()}:`)
+        : `${repoDir}/.`;
+    writeFileSync(lockFile, JSON.stringify(lockData, null, 2), 'utf8');
+
+    assert.throws(
+      () => cleanupManagedWorktree({ cwd: repoDir, agentId: 'primary-guard' }),
+      /拒絕清理主工作區/,
+    );
+  } finally {
+    rmSync(sandboxDir, { recursive: true, force: true });
+  }
 });

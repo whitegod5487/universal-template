@@ -30,11 +30,6 @@
   3. 建立 **Agent-to-Agent 協作與自動調度 Gate 2 機制**：規範 Agent 在需要專責協助時可主動指派／協調其他 Agent 接力處理子任務，並於完成實作與 Gate 1 後自動喚起並協調三個獨立審查 Agent 完成 Gate 2 驗證，最終統一交回 Leader 呈報 Developer。
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
-### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
-- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/worktree-manager.mjs:500`）：`cleanupManagedWorktree` 比對 `targetWt === primaryRoot` 尚未套用同檔 `pathKey()` 大小寫正規化，Windows 上若磁碟機代號大小寫不同可能略過早期防護（雖由 `git worktree remove` 原生拒絕，但統一正規化更嚴謹）。
-- **擬做方向**：將 `targetWt === primaryRoot` 改為 `pathKey(targetWt) === pathKey(primaryRoot)`，並補齊對應單元測試。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
 - **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
@@ -45,6 +40,14 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
+- **完成**：2026-12-14（v0.2.2）
+- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/worktree-manager.mjs:500`）：`cleanupManagedWorktree` 比對 `targetWt === primaryRoot` 尚未套用 `pathKey()` 大小寫正規化，Windows 上若磁碟機代號或路徑大小寫不同可能略過早期防護。
+- **實際內容**：
+  1. 於 [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) 匯出 `pathKey(p, platform)` 並於 `cleanupManagedWorktree` 改以 `pathKey(targetWt) === pathKey(primaryRoot)` 與 `pathKey(w.path) === pathKey(targetWt)` 統一比對主工作區與納管 Worktree。
+  2. 於 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) 新增跨平台大小寫正規化與主工作區防護單元／整合測試。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [C] TD-005 — Pull Request 標題強制以 `TD-XXX` 命名規範與 CI 自動檢核
 - **完成**：2026-12-13（v0.2.1）
