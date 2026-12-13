@@ -28,6 +28,8 @@
 | ADR-006 | 2026-12-14 | Leader UI 採零依賴本機 TUI 與 session-only API Key（`TD-014`） | 以 Node 內建 `readline`／`child_process` 實作本機 TUI；Developer 輸入、Leader 以固定六欄位模板輸出；API Key 僅接受環境變數或 `--key-stdin`，禁止命令列參數、禁止落檔、輸出全程脫敏；預設不連網、不開 TCP 埠、不常駐。 | 符合零依賴與無守護程序不變量；避免 Web UI 的 CSRF／XSS／埠掃描面；限制為無持久化 Key、無外部 LLM 呼叫、無隱藏 TTY 輸入。若未來需 Web UI 或外部 API，須另立 ADR 並重新安全審查。 |
 | ADR-007 | 2026-12-14 | Leader Web UI 採 opt-in 本機 localhost 服務（`TD-014` web variant） | 以 Node 內建 `http` 提供僅綁 `127.0.0.1` 的瀏覽器介面；啟動時產生一次性 session token，所有 API 需 `X-Session-Token`；檢查 Host/Origin、CSP、body 上限、無 CORS；API Key 僅存在瀏覽器記憶體與單次請求，不落檔、不記日誌；預設不呼叫外部 API。 | 這是對 ADR-006「不開 TCP 埠」的**明示例外**，僅在手動啟動 `leader-ui-web.mjs` 時生效；風險為 localhost 服務、CSRF／埠掃描與瀏覽器 XSS，以 token、Host/Origin、CSP、`textContent`、body 上限與預設不連外緩解。回滾：移除 web script／測試與本 ADR，不影響 CLI TUI。並更正 ADR-006 限制欄：`v0.3.8` 已補 `--prompt-key` 隱藏 TTY 輸入。 |
 
+> `TD-014` 已於 `v0.4.1` 移除（`TD-015`）；`ADR-006`／`ADR-007` 保留作為歷史決策紀錄，相關模組與本機 UI 不再提供。
+
 ### ADR-005 決策明細（`TD-006` / D1–D8）
 
 | 編號 | 決策點 | 最終選項 |

@@ -54,6 +54,8 @@
 
 #### 本機 Leader UI API Key 補充（`TD-014`）
 
+> **`v0.4.1` 起 `TD-014` 模組已移除**；以下條目保留供歷史稽核，不再適用於現行倉庫。
+
 - [ ] 僅接受環境變數（`LEADER_UI_API_KEY`／`--key-env`）或 `--key-stdin`；**禁止** `--api-key` 等命令列參數，避免 shell history 洩漏。
 - [ ] API Key 不得寫入任何 repo 檔案、`.env`、`.worktree-env.json`、日誌、報告或 `changelog`；本 UI 不提供持久化。
 - [ ] 所有 stdout／stderr／錯誤訊息必須經 `redactSecret` 與 `SafeWriter`，將 Key 與常見 Token 特徵替換為 `[REDACTED]`。
@@ -61,6 +63,8 @@
 - [ ] 文件必須提醒截圖、終端 scrollback 與 shell history 仍屬人類操作風險，建議以密碼管理器注入環境變數。
 
 #### 本機 Leader Web UI 補充（`TD-014` web variant）
+
+> **`v0.4.1` 起 `TD-014` 模組已移除**；以下條目保留供歷史稽核，不再適用於現行倉庫。
 
 - [ ] 僅綁定 `127.0.0.1`（禁止 `0.0.0.0`），啟動時產生一次性 session token；所有 `/api/*` 必須帶 `X-Session-Token`，且以 timing-safe 比較驗證。
 - [ ] 僅接受 `Host`／`Origin` 為 `127.0.0.1`／`localhost`／`[::1]` 的請求；不送出 CORS 標頭；`GET /` 需 URL token。

@@ -56,7 +56,7 @@ flowchart TD
 | [`DECISIONS.md`](DECISIONS.md) | 未確認預設（D）、已確認架構決定（ADR）與安全例外記錄 |
 | [`plans/00-handoff-index.md`](plans/00-handoff-index.md) | 計劃書總覽索引與規劃→實作交接紅線 |
 | [`plans/_template-plan.md`](plans/_template-plan.md) | 單一任務詳細計劃書藍圖（含 `Owned Paths`、`Out-of-Scope`、安全觸點與驗收指令） |
-| [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md) | `TD-014` Leader UI 計畫：零依賴 TUI、session-only API Key、威脅模型與驗收 |
+| [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md) | `TD-014` Leader UI 計畫（**已於 `v0.4.1` 廢止**，保留供歷史稽核） |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Actions CI 工作流程（最小權限、SHA 釘選、`verify-docs` + `project-checks`） |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | GitHub Pull Request 範本（含範圍驗證、CI 守衛、Gate 1/2/3 核對欄） |
 | [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml) | GitHub Issue 表單範本：缺陷／無障礙障礙回報（含無密鑰／PII 衛生檢核）、[功能提案](.github/ISSUE_TEMPLATE/feature_request.yml)與[通報設定](.github/ISSUE_TEMPLATE/config.yml) |
@@ -67,12 +67,9 @@ flowchart TD
 | [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛（含 `--gate2-packet` 派工包檢核） |
 | [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs) | 零依賴 Gate 2 派工包 CLI：`generate` 產生標準 Review Packet、`validate` 檢核欄位／SHA／密鑰／外部連結／SECURITY 縮減重審 |
 | [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) | 零依賴全庫文檔防腐化驗證器（行數預算、防漂移結構、死鏈、導覽同步、記憶新鮮度） |
-| [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs) | 零依賴本機 Leader TUI：Developer 輸入、Leader 模板輸出、session-only API Key 與輸出脫敏（不連網、不開埠） |
-| [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs) | 零依賴本機 Leader Web UI：僅綁 `127.0.0.1`、一次性 session token、CSP、Developer 輸入／Leader 輸出／可選 API Key（不落檔、不連外） |
+| [`scripts/redact.mjs`](scripts/redact.mjs) | 共用密鑰脫敏工具（`redactSecret`；供 `gate2-packet`／`ci-guard` 使用） |
 | [`tests/baseline.test.mjs`](tests/baseline.test.mjs) | 零依賴基線驗證與零殘留佔位符測試 |
 | [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) | 零依賴治理腳本與多 Worktree 編排整合測試套件 |
-| [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) | Leader UI 單元與 CLI 測試（密鑰不洩漏、報告驗證、dry-run 無副作用） |
-| [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) | Leader Web UI 測試（token 閘門、Host/Origin、CSP、Key 脫敏、body 上限、靜態資源） |
 | [`tests/gate2-packet.test.mjs`](tests/gate2-packet.test.mjs) | Gate 2 派工包 CLI 測試（欄位／SHA／PENDING／密鑰／外部連結／SECURITY 縮減重審／CLI exit code） |
 
 ---
@@ -84,26 +81,17 @@ node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
 node scripts/ci-guard.mjs --base origin/main --gate2-packet <packet.md>
 node scripts/gate2-packet.mjs --help
-node scripts/leader-ui.mjs --help
-node scripts/leader-ui.mjs --prompt-key
-node scripts/leader-ui-web.mjs --open
-node scripts/leader-ui-web.mjs --port 4317
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
-node --check scripts/leader-ui.mjs
-node --check scripts/leader-ui-web.mjs
+node --check scripts/redact.mjs
 node --check scripts/gate2-packet.mjs
 node --check tests/baseline.test.mjs
 node --check tests/governance-scripts.test.mjs
-node --check tests/leader-ui.test.mjs
-node --check tests/leader-ui-web.test.mjs
 node --check tests/gate2-packet.test.mjs
-node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs tests/gate2-packet.test.mjs
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/gate2-packet.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```
 
-> Leader UI 的 API Key 為可選（MVP 不連網）。TUI 建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。
->
-> Web UI（`node scripts/leader-ui-web.mjs`）僅綁 `127.0.0.1`，啟動時會印出含**一次性 session token** 的 URL；該 URL 等同授權憑證，請勿分享或貼入任何紀錄，重啟即自動輪替。Web UI 的 Key 只隨單次請求送到本機伺服器作輸出脫敏，不落檔、不寫日誌；`--open`（Windows `cmd /c start`）尚未納入自動測試，請以人工確認開窗結果。
+> `TD-014` 的 Leader UI（TUI／Web）已於 `v0.4.1` 移除；本倉庫不再提供本機 UI 或 API Key 輸入介面。

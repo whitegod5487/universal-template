@@ -51,17 +51,14 @@ jobs:
           node --check scripts/worktree-manager.mjs
           node --check scripts/ci-guard.mjs
           node --check scripts/verify-docs.mjs
-          node --check scripts/leader-ui.mjs
-          node --check scripts/leader-ui-web.mjs
+          node --check scripts/redact.mjs
           node --check scripts/gate2-packet.mjs
           node --check tests/baseline.test.mjs
           node --check tests/governance-scripts.test.mjs
-          node --check tests/leader-ui.test.mjs
-          node --check tests/leader-ui-web.test.mjs
           node --check tests/gate2-packet.test.mjs
 
       - name: Run governance unit & integration tests
-        run: node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs tests/gate2-packet.test.mjs
+        run: node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/gate2-packet.test.mjs
 
   project-checks:
     name: Downstream Project Build & Test Checks

@@ -170,6 +170,9 @@ function stripMarkdownCode(markdown) {
     .replace(/`[^`\n]+`/g, '');
 }
 
+// 歷史封存檔（changelog 與已完成待辦）不可改寫；其連結允許指向已移除的檔案。
+const ARCHIVAL_LINK_EXEMPT = new Set(['changelog.md', 'To Do List.md']);
+
 export function validateMarkdownLinks(repoRoot) {
   const errors = [];
   const mdFiles = collectFiles(repoRoot, (_full, name) => name.endsWith('.md'));
@@ -177,6 +180,7 @@ export function validateMarkdownLinks(repoRoot) {
 
   for (const mdPath of mdFiles) {
     const relFromRoot = toPosix(relative(repoRoot, mdPath));
+    const isArchival = ARCHIVAL_LINK_EXEMPT.has(relFromRoot);
     const cleaned = stripMarkdownCode(readFileSync(mdPath, 'utf8'));
     const mdDir = dirname(mdPath);
 
@@ -210,7 +214,7 @@ export function validateMarkdownLinks(repoRoot) {
         errors.push(`${relFromRoot} 包含越界相對連結：${rawTarget}`);
         continue;
       }
-      if (!existsSync(resolvedTarget)) {
+      if (!existsSync(resolvedTarget) && !isArchival) {
         errors.push(`${relFromRoot} 包含斷裂相對連結（目標不存在）：${rawTarget}`);
       }
     }
