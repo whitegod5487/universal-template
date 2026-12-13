@@ -5,7 +5,7 @@
 - **來源分支**：`<type>/td-XXX-<slug>` → 目標分支：`main`
 - **工作區模式**：
   - [ ] 一般 Task Branch（主工作區乾淨且無並發租約）
-  - [ ] 獨立 Git Worktree（偵測到其他 Agent 正在修改檔案）
+  - [ ] 獨立 Git Worktree（偵測到其他 Agent 正在修改檔案或採用 Leader 多 Worktree 編排）
 
 ---
 
@@ -19,17 +19,19 @@
 
 > 請貼上**親自執行**後的實際指令與真實輸出摘要（禁止未跑先勾）：
 
-- [ ] `node scripts/verify-docs.mjs`：`<結果>`
-- [ ] `node --check scripts/preflight-git.mjs`：`<結果>`
-- [ ] `node --check scripts/verify-docs.mjs`：`<結果>`
-- [ ] `node --check tests/baseline.test.mjs`：`<結果>`
-- [ ] `node --test tests/baseline.test.mjs`：`<結果（實測檔案數與通過數）>`
-- [ ] `node scripts/preflight-git.mjs --main main`：`<結果>`
+- [ ] `node scripts/verify-docs.mjs --max-stale-days 90`：`<結果>`
+- [ ] `node scripts/ci-guard.mjs --base origin/main`：`<結果>`
+- [ ] `node scripts/worktree-manager.mjs verify-scope --agent <agent-id> --main main`：`<結果>`
+- [ ] `node --check`（全部 `.mjs` 腳本與測試）：`<結果>`
+- [ ] `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：`<結果（實測檔案數與通過數）>`
+- [ ] `node scripts/worktree-manager.mjs status --main main`：`<結果>`
 
 ---
 
 ## 治理與文件閉環（Documentation & Governance）
 
+- [ ] `AGENTS.md` 維持 `<= 120` 行（漸進式披露結構未被破壞）
+- [ ] `docs/agent-notes/*` 已視需要更新 `Scope Paths` 與 `Last Verified`（無過期筆記或已淘汰無用筆記）
 - [ ] `changelog.md` 已僅於最頂部新增版本條目（未改寫任何歷史條目）
 - [ ] `To Do List.md` 已將本項移至「已完成項目」最前（保留編號、級別、完成日期與版本號）
 - [ ] `DECISIONS.md` 已同步更新架構決定／預設／安全例外（如適用）
@@ -56,7 +58,7 @@
 | :--- | :--- | :---: | :--- |
 | **Agent 1：安全審查員**（`SECURITY.md`） | `<agent-id>` | `PENDING` | `<摘要與無 A/B 級問題確認>` |
 | **Agent 2：衝突與回歸測試員**（`git merge-tree` + 全套測試） | `<agent-id>` | `PENDING` | `<merge-tree 零衝突 + 實跑測試結果>` |
-| **Agent 3：目標達成驗證員**（需求與文件閉環） | `<agent-id>` | `PENDING` | `<逐條驗收對照與 verify-docs 結果>` |
+| **Agent 3：目標達成與防漂移驗證員**（需求、Non-Goals 與文件閉環） | `<agent-id>` | `PENDING` | `<逐條驗收對照、無越界與 verify-docs 結果>` |
 
 ---
 

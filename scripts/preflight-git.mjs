@@ -8,14 +8,13 @@
  *     - 是否已存在多個 Git Worktree
  *     - .git 目錄是否存在 .lock 鎖檔
  *     - .agent-locks/*.json 是否存在尚未過期之活躍租約
- *  2) 依檢查結果建議安全指令：
- *     - 無並發改動 -> `MODE: BRANCH`（git checkout -b ...）
- *     - 偵測到並發改動 -> `MODE: WORKTREE`（git worktree add -b ...）
- *  3) 支援登記與釋放 Agent 工作租約（--claim / --release）。
+ *  2) 依檢查結果建議安全指令（MODE: BRANCH / MODE: WORKTREE）。
+ *  3) 支援登記、續租（--heartbeat）、範圍衝突檢查（--paths / --strict-scopes）與釋放租約。
  *
  * 用法：
  *   node scripts/preflight-git.mjs [--branch <name>] [--main <main>] [--self <agent-id>] [--json]
- *   node scripts/preflight-git.mjs --claim <agent-id> --task <TD-XXX> --branch <name>
+ *   node scripts/preflight-git.mjs --claim <agent-id> --task <TD-XXX> --branch <name> [--paths a,b] [--strict-scopes]
+ *   node scripts/preflight-git.mjs --heartbeat <agent-id>
  *   node scripts/preflight-git.mjs --release <agent-id>
  */
 import { execFileSync } from 'node:child_process';
@@ -24,6 +23,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -31,9 +31,10 @@ import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SAFE_AGENT_ID_RE = /^[a-zA-Z0-9._-]+$/;
-const DEFAULT_TTL_HOURS = 4;
+export const DEFAULT_TTL_HOURS = 4;
+export const VALID_LEASE_STATUSES = ['active', 'blocked', 'ready_for_review', 'approved'];
 
-function runGit(args, cwd) {
+export function runGit(args, cwd) {
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
@@ -42,7 +43,7 @@ function runGit(args, cwd) {
   }).trim();
 }
 
-function tryGit(args, cwd) {
+export function tryGit(args, cwd) {
   try {
     return { ok: true, stdout: runGit(args, cwd) };
   } catch (error) {
@@ -54,14 +55,14 @@ function tryGit(args, cwd) {
   }
 }
 
-function validateAgentId(agentId) {
+export function validateAgentId(agentId) {
   if (!agentId || !SAFE_AGENT_ID_RE.test(agentId) || agentId === '.' || agentId === '..') {
     throw new Error(`無效的 agent-id（僅允許英數字、點、底線與連字號）：${String(agentId)}`);
   }
   return agentId;
 }
 
-function sanitizeBranchSlug(branchName) {
+export function sanitizeBranchSlug(branchName) {
   const cleaned = String(branchName || 'task')
     .replace(/[^a-zA-Z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -69,7 +70,57 @@ function sanitizeBranchSlug(branchName) {
   return cleaned || 'task';
 }
 
-function resolveLockPath(repoRoot, agentId) {
+export function normalizeScopePath(inputPath) {
+  const normalized = String(inputPath || '')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/^\/+/, '')
+    .replace(/\/{2,}/g, '/')
+    .replace(/\/+$/, '');
+  if (!normalized || normalized === '.') return '';
+  const segments = normalized.split('/');
+  if (segments.some((seg) => seg === '..' || seg === '.')) {
+    throw new Error(`無效的範圍路徑（不可包含相對跳躍段）：${String(inputPath)}`);
+  }
+  return normalized;
+}
+
+export function normalizeScopeList(pathsInput) {
+  if (!pathsInput) return [];
+  const rawList = Array.isArray(pathsInput)
+    ? pathsInput
+    : String(pathsInput).split(',');
+  const set = new Set();
+  for (const item of rawList) {
+    const norm = normalizeScopePath(item);
+    if (norm) set.add(norm);
+  }
+  return Array.from(set);
+}
+
+export function pathMatchesScope(filePath, scopePath) {
+  const normFile = normalizeScopePath(filePath);
+  const normScope = normalizeScopePath(scopePath);
+  if (!normFile || !normScope) return false;
+  return normFile === normScope || normFile.startsWith(`${normScope}/`);
+}
+
+export function scopesOverlap(scopesA, scopesB) {
+  const listA = normalizeScopeList(scopesA);
+  const listB = normalizeScopeList(scopesB);
+  const pairs = [];
+  for (const a of listA) {
+    for (const b of listB) {
+      if (a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`)) {
+        pairs.push([a, b]);
+      }
+    }
+  }
+  return pairs;
+}
+
+export function resolveLockPath(repoRoot, agentId) {
   const safeId = validateAgentId(agentId);
   const locksDir = resolve(repoRoot, '.agent-locks');
   const lockPath = resolve(locksDir, `${safeId}.json`);
@@ -78,6 +129,21 @@ function resolveLockPath(repoRoot, agentId) {
     throw new Error(`Lock 路徑越界：${lockPath}`);
   }
   return { locksDir, lockPath };
+}
+
+function writeJsonAtomic(targetPath, data) {
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    renameSync(tmpPath, targetPath);
+  } catch (err) {
+    try {
+      if (existsSync(tmpPath)) unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup failure
+    }
+    throw err;
+  }
 }
 
 function listGitLockFiles(gitDir) {
@@ -106,7 +172,7 @@ function listGitLockFiles(gitDir) {
   return found;
 }
 
-function parseWorktreeList(porcelainOutput) {
+export function parseWorktreeList(porcelainOutput) {
   if (!porcelainOutput) return [];
   const blocks = porcelainOutput.split(/\r?\n\r?\n/).filter(Boolean);
   return blocks.map((block) => {
@@ -124,7 +190,21 @@ function parseWorktreeList(porcelainOutput) {
   });
 }
 
-function readAgentLeases(repoRoot, ttlHours, selfId) {
+export function resolvePrimaryRoot(cwd) {
+  const targetCwd = resolve(cwd || process.cwd());
+  const topRes = tryGit(['rev-parse', '--show-toplevel'], targetCwd);
+  if (!topRes.ok) {
+    throw new Error(`目前目錄並非 Git repository：${targetCwd}`);
+  }
+  const repoRoot = resolve(topRes.stdout);
+  const worktrees = parseWorktreeList(runGit(['worktree', 'list', '--porcelain'], repoRoot));
+  const primaryRoot = worktrees[0]?.path ? resolve(worktrees[0].path) : repoRoot;
+  const commonGitDirRaw = runGit(['rev-parse', '--git-common-dir'], targetCwd);
+  const commonGitDir = resolve(targetCwd, commonGitDirRaw);
+  return { primaryRoot, repoRoot, commonGitDir, worktrees };
+}
+
+export function readAgentLeases(repoRoot, ttlHours = DEFAULT_TTL_HOURS, selfId = null) {
   const locksDir = resolve(repoRoot, '.agent-locks');
   const active = [];
   const stale = [];
@@ -143,12 +223,22 @@ function readAgentLeases(repoRoot, ttlHours, selfId) {
       const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
       const ts = Date.parse(parsed.updatedAt || parsed.claimedAt || '');
       const ageMs = Number.isFinite(ts) ? now - ts : 0;
+      const ownedPaths = normalizeScopeList(parsed.ownedPaths || parsed.scopes || []);
       const record = {
         agentId,
         task: parsed.task || 'unknown',
         branch: parsed.branch || 'unknown',
         worktreePath: parsed.worktreePath || '',
+        status: VALID_LEASE_STATUSES.includes(parsed.status) ? parsed.status : 'active',
+        slot: Number.isInteger(parsed.slot) ? parsed.slot : null,
+        portOffset: Number.isInteger(parsed.portOffset) ? parsed.portOffset : null,
+        scopes: ownedPaths,
+        ownedPaths,
+        lastCheckpointNote: parsed.lastCheckpointNote || '',
+        lastCheckpointAt: parsed.lastCheckpointAt || '',
+        checkpointHistory: Array.isArray(parsed.checkpointHistory) ? parsed.checkpointHistory : [],
         claimedAt: parsed.claimedAt || '',
+        updatedAt: parsed.updatedAt || '',
         ageMinutes: Math.max(0, Math.round(ageMs / 60000)),
       };
       if (Number.isFinite(ts) && ageMs > ttlMs) {
@@ -162,7 +252,16 @@ function readAgentLeases(repoRoot, ttlHours, selfId) {
         task: 'unreadable-lock',
         branch: 'unknown',
         worktreePath: '',
+        status: 'active',
+        slot: null,
+        portOffset: null,
+        scopes: [],
+        ownedPaths: [],
+        lastCheckpointNote: '',
+        lastCheckpointAt: '',
+        checkpointHistory: [],
         claimedAt: '',
+        updatedAt: '',
         ageMinutes: 0,
       });
     }
@@ -171,7 +270,7 @@ function readAgentLeases(repoRoot, ttlHours, selfId) {
   return { active, stale };
 }
 
-function detectBaseRef(repoRoot, preferredMain) {
+export function detectBaseRef(repoRoot, preferredMain) {
   const hasOriginMain = tryGit(['rev-parse', '--verify', `origin/${preferredMain}`], repoRoot);
   if (hasOriginMain.ok) {
     return { mainBranch: preferredMain, baseRef: `origin/${preferredMain}` };
@@ -185,6 +284,52 @@ function detectBaseRef(repoRoot, preferredMain) {
     return { mainBranch: 'master', baseRef: 'master' };
   }
   return { mainBranch: preferredMain, baseRef: 'HEAD' };
+}
+
+export function validateLeaseCollisions({
+  primaryRoot,
+  agentId,
+  task,
+  branch,
+  scopes,
+  strictScopes = false,
+  ttlHours = DEFAULT_TTL_HOURS,
+}) {
+  const { active } = readAgentLeases(primaryRoot, ttlHours, agentId);
+  const scopeWarnings = [];
+
+  for (const lease of active) {
+    if (task && task !== 'unspecified' && lease.task === task) {
+      throw new Error(
+        `任務碰撞：${task} 目前已由活躍租約 '${lease.agentId}' 持有（分支：${lease.branch}）`,
+      );
+    }
+    if (branch && branch !== 'unspecified' && lease.branch === branch) {
+      throw new Error(
+        `分支碰撞：${branch} 目前已由活躍租約 '${lease.agentId}' 持有（任務：${lease.task}）`,
+      );
+    }
+    if (scopes.length > 0 && lease.ownedPaths.length > 0) {
+      const overlaps = scopesOverlap(scopes, lease.ownedPaths);
+      if (overlaps.length > 0) {
+        const pairStr = overlaps.map(([a, b]) => `${a} <-> ${b}`).join(', ');
+        scopeWarnings.push({
+          withAgent: lease.agentId,
+          withTask: lease.task,
+          overlaps,
+          message: `宣告路徑與 '${lease.agentId}'(${lease.task}) 重疊：${pairStr}`,
+        });
+      }
+    }
+  }
+
+  if (scopeWarnings.length > 0 && strictScopes) {
+    throw new Error(
+      `嚴格範圍隔離阻斷（--strict-scopes）：${scopeWarnings.map((w) => w.message).join('；')}`,
+    );
+  }
+
+  return { activeLeases: active, scopeWarnings };
 }
 
 export function inspectPreflight(options = {}) {
@@ -202,11 +347,7 @@ export function inspectPreflight(options = {}) {
     };
   }
 
-  const repoRoot = resolve(topRes.stdout);
-  const commonGitDirRaw = runGit(['rev-parse', '--git-common-dir'], cwd);
-  const commonGitDir = resolve(cwd, commonGitDirRaw);
-  const worktrees = parseWorktreeList(runGit(['worktree', 'list', '--porcelain'], repoRoot));
-  const primaryRoot = worktrees[0]?.path ? resolve(worktrees[0].path) : repoRoot;
+  const { primaryRoot, commonGitDir, worktrees } = resolvePrimaryRoot(cwd);
   const { mainBranch, baseRef } = detectBaseRef(primaryRoot, preferredMain);
 
   const statusOut = runGit(['status', '--porcelain'], primaryRoot);
@@ -279,40 +420,119 @@ export function inspectPreflight(options = {}) {
   };
 }
 
-export function claimLease({ cwd, agentId, task, branch }) {
-  const targetCwd = resolve(cwd || process.cwd());
-  const topRes = tryGit(['rev-parse', '--show-toplevel'], targetCwd);
-  if (!topRes.ok) {
-    throw new Error(`目前目錄並非 Git repository：${targetCwd}`);
+export function claimLease({
+  cwd,
+  agentId,
+  task,
+  branch,
+  paths,
+  scopes,
+  strictScopes = false,
+  slot = null,
+  portOffset = null,
+  status = 'active',
+  note = '',
+  ttlHours = DEFAULT_TTL_HOURS,
+}) {
+  const safeId = validateAgentId(agentId);
+  if (!VALID_LEASE_STATUSES.includes(status)) {
+    throw new Error(`無效的租約狀態：${String(status)}`);
   }
-  const commonGitDir = resolve(targetCwd, runGit(['rev-parse', '--git-common-dir'], targetCwd));
-  const primaryWorktreeRoot = dirname(commonGitDir);
-  const { locksDir, lockPath } = resolveLockPath(primaryWorktreeRoot, agentId);
+  const { primaryRoot, repoRoot } = resolvePrimaryRoot(cwd);
+  const resolvedTask = task || 'unspecified';
+  const resolvedBranch =
+    branch || tryGit(['branch', '--show-current'], repoRoot).stdout || 'unspecified';
+  const normalizedScopes = normalizeScopeList(paths ?? scopes);
 
+  const { scopeWarnings } = validateLeaseCollisions({
+    primaryRoot,
+    agentId: safeId,
+    task: resolvedTask,
+    branch: resolvedBranch,
+    scopes: normalizedScopes,
+    strictScopes,
+    ttlHours,
+  });
+
+  const { locksDir, lockPath } = resolveLockPath(primaryRoot, safeId);
   mkdirSync(locksDir, { recursive: true });
   const nowIso = new Date().toISOString();
+
   const payload = {
-    agentId,
-    task: task || 'unspecified',
-    branch: branch || tryGit(['branch', '--show-current'], targetCwd).stdout || 'unspecified',
-    worktreePath: resolve(topRes.stdout),
+    agentId: safeId,
+    task: resolvedTask,
+    branch: resolvedBranch,
+    worktreePath: repoRoot,
+    status,
+    slot: Number.isInteger(slot) ? slot : null,
+    portOffset: Number.isInteger(portOffset) ? portOffset : null,
+    scopes: normalizedScopes,
+    ownedPaths: normalizedScopes,
+    lastCheckpointNote: note ? String(note) : '',
+    lastCheckpointAt: note ? nowIso : '',
+    checkpointHistory: note ? [{ at: nowIso, status, note: String(note) }] : [],
     pid: process.pid,
     claimedAt: nowIso,
     updatedAt: nowIso,
   };
-  writeFileSync(lockPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+
+  writeJsonAtomic(lockPath, payload);
+  return { ok: true, lockPath, payload, scopeWarnings };
+}
+
+export function heartbeatLease({ cwd, agentId }) {
+  const safeId = validateAgentId(agentId);
+  const { primaryRoot } = resolvePrimaryRoot(cwd);
+  const { lockPath } = resolveLockPath(primaryRoot, safeId);
+  if (!existsSync(lockPath)) {
+    throw new Error(`找不到 Agent '${safeId}' 的活躍租約：${lockPath}`);
+  }
+  const current = JSON.parse(readFileSync(lockPath, 'utf8'));
+  const nowIso = new Date().toISOString();
+  const payload = {
+    ...current,
+    pid: process.pid,
+    updatedAt: nowIso,
+  };
+  writeJsonAtomic(lockPath, payload);
+  return { ok: true, lockPath, payload };
+}
+
+export function updateLeaseState({ cwd, agentId, status, note = '' }) {
+  const safeId = validateAgentId(agentId);
+  if (!VALID_LEASE_STATUSES.includes(status)) {
+    throw new Error(
+      `無效的狀態 '${String(status)}'（僅允許：${VALID_LEASE_STATUSES.join(', ')}）`,
+    );
+  }
+  const { primaryRoot } = resolvePrimaryRoot(cwd);
+  const { lockPath } = resolveLockPath(primaryRoot, safeId);
+  if (!existsSync(lockPath)) {
+    throw new Error(`找不到 Agent '${safeId}' 的活躍租約：${lockPath}`);
+  }
+  const current = JSON.parse(readFileSync(lockPath, 'utf8'));
+  const nowIso = new Date().toISOString();
+  const prevHistory = Array.isArray(current.checkpointHistory) ? current.checkpointHistory : [];
+  const nextHistory = [...prevHistory, { at: nowIso, status, note: String(note || '') }].slice(
+    -10,
+  );
+  const payload = {
+    ...current,
+    status,
+    lastCheckpointNote: String(note || ''),
+    lastCheckpointAt: nowIso,
+    checkpointHistory: nextHistory,
+    pid: process.pid,
+    updatedAt: nowIso,
+  };
+  writeJsonAtomic(lockPath, payload);
   return { ok: true, lockPath, payload };
 }
 
 export function releaseLease({ cwd, agentId }) {
-  const targetCwd = resolve(cwd || process.cwd());
-  const topRes = tryGit(['rev-parse', '--show-toplevel'], targetCwd);
-  if (!topRes.ok) {
-    throw new Error(`目前目錄並非 Git repository：${targetCwd}`);
-  }
-  const commonGitDir = resolve(targetCwd, runGit(['rev-parse', '--git-common-dir'], targetCwd));
-  const primaryWorktreeRoot = dirname(commonGitDir);
-  const { lockPath } = resolveLockPath(primaryWorktreeRoot, agentId);
+  const safeId = validateAgentId(agentId);
+  const { primaryRoot } = resolvePrimaryRoot(cwd);
+  const { lockPath } = resolveLockPath(primaryRoot, safeId);
   if (existsSync(lockPath)) {
     unlinkSync(lockPath);
     return { ok: true, removed: true, lockPath };
@@ -325,6 +545,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--json') opts.json = true;
+    else if (arg === '--strict-scopes') opts.strictScopes = true;
     else if (arg === '--branch' && argv[i + 1]) {
       opts.branch = argv[i + 1];
       i += 1;
@@ -343,11 +564,17 @@ function parseArgs(argv) {
     } else if (arg === '--claim' && argv[i + 1]) {
       opts.claim = argv[i + 1];
       i += 1;
+    } else if (arg === '--heartbeat' && argv[i + 1]) {
+      opts.heartbeat = argv[i + 1];
+      i += 1;
     } else if (arg === '--release' && argv[i + 1]) {
       opts.release = argv[i + 1];
       i += 1;
     } else if (arg === '--task' && argv[i + 1]) {
       opts.task = argv[i + 1];
+      i += 1;
+    } else if ((arg === '--paths' || arg === '--scopes') && argv[i + 1]) {
+      opts.paths = argv[i + 1];
       i += 1;
     }
   }
@@ -364,11 +591,29 @@ if (isMain) {
         agentId: opts.claim,
         task: opts.task,
         branch: opts.branch,
+        paths: opts.paths,
+        strictScopes: Boolean(opts.strictScopes),
+        ttlHours: Number.isFinite(opts.ttlHours) ? opts.ttlHours : DEFAULT_TTL_HOURS,
       });
       if (opts.json) {
         console.log(JSON.stringify(res, null, 2));
       } else {
         console.log(`[preflight] LEASE_CLAIMED agent=${opts.claim} file=${res.lockPath}`);
+        for (const warn of res.scopeWarnings) {
+          console.error(`[preflight] WARN: ${warn.message}`);
+        }
+      }
+      process.exit(0);
+    }
+
+    if (opts.heartbeat) {
+      const res = heartbeatLease({ cwd: opts.cwd, agentId: opts.heartbeat });
+      if (opts.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(
+          `[preflight] LEASE_HEARTBEAT agent=${opts.heartbeat} updatedAt=${res.payload.updatedAt}`,
+        );
       }
       process.exit(0);
     }
@@ -397,7 +642,9 @@ if (isMain) {
     }
 
     console.log(`[preflight] MODE=${result.mode}`);
-    console.log(`[preflight] repo=${result.repoRoot} current=${result.currentBranch} base=${result.baseRef}`);
+    console.log(
+      `[preflight] repo=${result.repoRoot} current=${result.currentBranch} base=${result.baseRef}`,
+    );
     if (result.reasons.length > 0) {
       console.log('[preflight] 偵測到並發／非乾淨狀態原因：');
       for (const reason of result.reasons) {

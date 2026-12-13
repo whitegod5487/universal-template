@@ -1,0 +1,83 @@
+name: Governance & Quality CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify-docs:
+    name: Governance, Anti-Rot & Security Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Run CI redline, secret & changelog immutability guard
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "${PR_BASE_REF:-}" ]; then
+            node scripts/ci-guard.mjs --base "origin/${PR_BASE_REF}"
+          else
+            node scripts/ci-guard.mjs
+          fi
+
+      - name: Run documentation anti-rot & progressive disclosure checks
+        run: node scripts/verify-docs.mjs --max-stale-days 90 --strict
+
+      - name: Run syntax check on governance scripts & tests
+        run: |
+          node --check scripts/preflight-git.mjs
+          node --check scripts/worktree-manager.mjs
+          node --check scripts/ci-guard.mjs
+          node --check scripts/verify-docs.mjs
+          node --check tests/baseline.test.mjs
+          node --check tests/governance-scripts.test.mjs
+
+      - name: Run governance unit & integration tests
+        run: node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs
+
+  project-checks:
+    name: Downstream Project Build & Test Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Run package.json scripts if configured
+        run: |
+          if [ ! -f "package.json" ]; then
+            echo "No package.json detected (zero-dependency governance template baseline); skipping npm lifecycle checks."
+            exit 0
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const scripts = pkg.scripts || {};
+            for (const key of ["typecheck", "lint", "build", "test"]) {
+              if (scripts[key]) {
+                console.log("[ci] Running npm run " + key);
+                execFileSync("npm", ["run", key], { stdio: "inherit", shell: false });
+              }
+            }
+          '
