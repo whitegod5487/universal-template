@@ -2,6 +2,11 @@ name: Governance & Quality CI
 
 on:
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
     branches:
       - main
   push:
@@ -26,12 +31,13 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Run CI redline, secret & changelog immutability guard
+      - name: Run CI redline, secret, PR title & changelog immutability guard
         env:
           PR_BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [ -n "${PR_BASE_REF:-}" ]; then
-            node scripts/ci-guard.mjs --base "origin/${PR_BASE_REF}"
+            node scripts/ci-guard.mjs --base "origin/${PR_BASE_REF}" --pr-title-env PR_TITLE
           else
             node scripts/ci-guard.mjs
           fi

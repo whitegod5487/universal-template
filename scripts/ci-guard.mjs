@@ -1,13 +1,14 @@
 /**
- * CI 安全紅線、高風險密鑰特徵與 changelog 歷史不可變守衛（零依賴）
+ * CI 安全紅線、高風險密鑰特徵、PR 標題與 changelog 歷史不可變守衛（零依賴）
  *
  * 用法：
- *   node scripts/ci-guard.mjs [--root <repoRoot>] [--base <git-ref>] [--json]
+ *   node scripts/ci-guard.mjs [--root <repoRoot>] [--base <git-ref>] [--pr-title <title> | --pr-title-env <ENV>] [--json]
  *
  * 檢查項目：
  *  1) 已追蹤／暫存紅線檔案攔截（.env、*.key、*.pem、*.db*、*.log、.agent-locks/、.worktree-env.json 等）。
  *  2) 高風險密鑰特徵掃描（私鑰 PEM 區塊、GitHub PAT、AWS Access Key、Slack Token 等）。
  *  3) 若指定 --base <git-ref>：驗證 changelog.md 自基準版首個版本標題起之歷史段落一字未改。
+ *  4) 若指定 --pr-title / --pr-title-env：驗證 PR 標題必須以 TD-XXX 命名（例如 TD-005 或 TD-005: 摘要）。
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(HERE, '..');
 const SAFE_REF_RE = /^[a-zA-Z0-9._/-]+$/;
+const SAFE_ENV_NAME_RE = /^[A-Z0-9_]+$/;
+export const PR_TITLE_RE = /^TD-\d{3,}(?:\s*\/\s*TD-\d{3,})*(?:(?:\s*[:：\-—]\s*|\s+)\S.*)?$/;
 const MAX_SCAN_BYTES = 512 * 1024;
 
 const REDLINE_PATH_RULES = [
@@ -190,6 +193,25 @@ export function checkChangelogImmutability(repoRoot, baseRef) {
   return { checked: true, ok: true, errors: [] };
 }
 
+export function checkPrTitle(prTitle) {
+  if (prTitle === null || prTitle === undefined) {
+    return { checked: false, ok: true, prTitle: null, errors: [] };
+  }
+  const raw = String(prTitle);
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n]/.test(raw) || !PR_TITLE_RE.test(trimmed)) {
+    return {
+      checked: true,
+      ok: false,
+      prTitle: trimmed,
+      errors: [
+        `PR 標題不符合 TD-XXX 命名規範：「${trimmed}」（必須以 TD-XXX 開頭，例如：TD-005 或 TD-005: 摘要）`,
+      ],
+    };
+  }
+  return { checked: true, ok: true, prTitle: trimmed, errors: [] };
+}
+
 export function runCiGuard(options = {}) {
   const repoRoot = resolve(options.repoRoot ?? DEFAULT_REPO_ROOT);
   const errors = [];
@@ -205,6 +227,7 @@ export function runCiGuard(options = {}) {
       redlineViolations: [],
       secretFindings: [],
       changelogCheck: { checked: false, ok: false, errors: [] },
+      prTitleCheck: { checked: false, ok: true, prTitle: null, errors: [] },
       errors: [`無法讀取 git ls-files：${err instanceof Error ? err.message : String(err)}`],
     };
   }
@@ -224,6 +247,28 @@ export function runCiGuard(options = {}) {
     errors.push(...changelogCheck.errors);
   }
 
+  let resolvedPrTitle = options.prTitle ?? null;
+  let prTitleCheck;
+  if (options.prTitleEnv) {
+    if (!SAFE_ENV_NAME_RE.test(options.prTitleEnv)) {
+      prTitleCheck = {
+        checked: true,
+        ok: false,
+        prTitle: null,
+        errors: [`無效的環境變數名稱（僅允許大寫英數字與底線）：${String(options.prTitleEnv)}`],
+      };
+    } else {
+      resolvedPrTitle = process.env[options.prTitleEnv] ?? '';
+      prTitleCheck = checkPrTitle(resolvedPrTitle);
+    }
+  } else {
+    prTitleCheck = checkPrTitle(resolvedPrTitle);
+  }
+
+  if (!prTitleCheck.ok) {
+    errors.push(...prTitleCheck.errors);
+  }
+
   return {
     ok: errors.length === 0,
     repoRoot,
@@ -231,6 +276,7 @@ export function runCiGuard(options = {}) {
     redlineViolations,
     secretFindings,
     changelogCheck,
+    prTitleCheck,
     errors,
   };
 }
@@ -245,6 +291,12 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg === '--base' && argv[i + 1]) {
       opts.baseRef = argv[i + 1];
+      i += 1;
+    } else if (arg === '--pr-title' && argv[i + 1] !== undefined) {
+      opts.prTitle = argv[i + 1];
+      i += 1;
+    } else if (arg === '--pr-title-env' && argv[i + 1]) {
+      opts.prTitleEnv = argv[i + 1];
       i += 1;
     }
   }
@@ -261,7 +313,7 @@ if (isMain) {
   }
   if (result.ok) {
     console.log(
-      `[ci-guard] CI_GUARD_OK trackedFiles=${result.trackedFilesCount} changelogChecked=${result.changelogCheck.checked}`,
+      `[ci-guard] CI_GUARD_OK trackedFiles=${result.trackedFilesCount} changelogChecked=${result.changelogCheck.checked} prTitleChecked=${result.prTitleCheck.checked}`,
     );
     process.exit(0);
   }

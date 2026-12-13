@@ -30,13 +30,6 @@
   3. 建立 **Agent-to-Agent 協作與自動調度 Gate 2 機制**：規範 Agent 在需要專責協助時可主動指派／協調其他 Agent 接力處理子任務，並於完成實作與 Gate 1 後自動喚起並協調三個獨立審查 Agent 完成 Gate 2 驗證，最終統一交回 Leader 呈報 Developer。
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
-### [C] TD-005 — Pull Request 標題強制以 `TD-XXX` 命名規範與 CI 自動檢核
-- **原因**：將 Pull Request 名稱與待辦編號（`TD-XXX`）建立一致的強關聯，便於追蹤歷史變更、稽核與自動化檢索。
-- **擬做方向**：
-  1. 於 [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) 與 [`.github/pull_request_template.md`](.github/pull_request_template.md) 統一規定 PR 標題必須以 `TD-XXX` 命名／開頭（例如 `TD-XXX: <摘要>`）。
-  2. 於 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 新增 PR 標題格式檢查（遵守 `SECURITY.md` 領域 7：以 `env:` 傳遞 `github.event.pull_request.title`，禁止直接拼接 Shell）。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/worktree-manager.mjs:500`）：`cleanupManagedWorktree` 比對 `targetWt === primaryRoot` 尚未套用同檔 `pathKey()` 大小寫正規化，Windows 上若磁碟機代號大小寫不同可能略過早期防護（雖由 `git worktree remove` 原生拒絕，但統一正規化更嚴謹）。
 - **擬做方向**：將 `targetWt === primaryRoot` 改為 `pathKey(targetWt) === pathKey(primaryRoot)`，並補齊對應單元測試。
@@ -52,6 +45,15 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [C] TD-005 — Pull Request 標題強制以 `TD-XXX` 命名規範與 CI 自動檢核
+- **完成**：2026-12-13（v0.2.1）
+- **原因**：將 Pull Request 名稱與待辦編號（`TD-XXX`）建立一致的強關聯，便於追蹤歷史變更、稽核與自動化檢索。
+- **實際內容**：
+  1. 升級 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 新增 `PR_TITLE_RE`、`checkPrTitle`、`--pr-title` 與 `--pr-title-env` 檢查，並於 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 加入 `pull_request.types`（含 `edited`）及透過 `env: PR_TITLE` 強制驗證 PR 標題。
+  2. 同步更新 [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`.github/pull_request_template.md`](.github/pull_request_template.md) 與 [`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)。
+  3. 於 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) 補齊正反面規則與 `--pr-title-env` CLI 整合測試。
+- **Plan**：[`plans/03-td-005-pr-title-convention-plan.md`](plans/03-td-005-pr-title-convention-plan.md)
 
 ### [B] TD-002 — 升級六大 Harness 治理機制（多 Worktree 並行、Leader 多 Agent 編排、AGENTS.md 漸進式披露、防漂移專案記憶、CI 流程、文檔防腐化）與標準書面繁體中文統一
 - **完成**：2026-12-13（v0.2.0）

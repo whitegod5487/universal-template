@@ -54,7 +54,15 @@ EOF
 
 ---
 
-## 2. 分支命名與 Commit 規範
+## 2. 分支、PR 標題與 Commit 規範
+
+### Pull Request 標題格式（CI 強制檢查）
+
+所有 Pull Request 標題必須以待辦編號 `TD-XXX` 開頭（由 `.github/workflows/ci.yml` 呼叫 `scripts/ci-guard.mjs --pr-title-env PR_TITLE` 自動檢核）：
+
+- 單一任務：`TD-XXX` 或 `TD-XXX: <簡要摘要>`（亦支援 `—`、`-` 或空白分隔，例如 `TD-005: Enforce PR TD-XXX naming convention`）
+- 多任務合併：`TD-XXX / TD-YYY: <簡要摘要>`
+- 錯誤範例：`feat(ci): add check (TD-005)`、`td-005: lowercase`、`Update docs`（CI 將直接阻斷）
 
 ### 分支命名格式
 
@@ -127,9 +135,9 @@ node scripts/worktree-manager.mjs verify-scope --agent <agent-id> --main main
 
 ## 5. GitHub PR 建立、Merge Gate 與 Worktree 安全回收
 
-1. **建立 Pull Request**（套用 [`.github/pull_request_template.md`](../.github/pull_request_template.md)）：
+1. **建立 Pull Request**（套用 [`.github/pull_request_template.md`](../.github/pull_request_template.md)，標題必須以 `TD-XXX` 開頭）：
    ```bash
-   gh pr create --base main --head <type>/td-XXX-<slug> --title "<type>(<scope>): <summary> (TD-XXX)" --body-file <pr-body.md>
+   gh pr create --base main --head <type>/td-XXX-<slug> --title "TD-XXX: <summary>" --body-file <pr-body.md>
    ```
 2. **Gate 2 ＋ Gate 3**：依 [`REVIEW_AGENTS.md`](REVIEW_AGENTS.md) 取得 3 位獨立審查 Agent 全部 `APPROVE`、確認 CI 綠燈，並等待 Developer 明確批准 Merge。
 3. **Merge 與安全清理**（僅於 Developer 批准後執行）：
