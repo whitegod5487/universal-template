@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-005`
+> **下一個可用編號**：`TD-007`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -21,6 +21,21 @@
 ---
 
 ## 待辦項目（按優先次序排列）
+
+### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
+- **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務（Multitasking），降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
+- **擬做方向**：
+  1. 強化 **Leader 純協調鐵律**：明訂 Leader 作為 Developer 的單一互動 UI／對外窗口，**嚴禁親自撰寫業務程式碼**，專責將多項需求切分（Cut & Dispatch）給不同 Worker Agent 於各自 Worktree 並行執行。
+  2. 建立 **高信噪比彙報與決策升級協議**：Leader 負責與各 Agent 溝通協調進度與排除阻塞，僅向 Developer 呈現關鍵里程碑摘要、必須由人類拍板的架構／風險決策及最終 Gate 3 確認，過濾瑣碎實作細節。
+  3. 建立 **Agent-to-Agent 協作與自動調度 Gate 2 機制**：規範 Agent 在需要專責協助時可主動指派／協調其他 Agent 接力處理子任務，並於完成實作與 Gate 1 後自動喚起並協調三個獨立審查 Agent 完成 Gate 2 驗證，最終統一交回 Leader 呈報 Developer。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
+### [C] TD-005 — Pull Request 標題強制以 `TD-XXX` 命名規範與 CI 自動檢核
+- **原因**：將 Pull Request 名稱與待辦編號（`TD-XXX`）建立一致的強關聯，便於追蹤歷史變更、稽核與自動化檢索。
+- **擬做方向**：
+  1. 於 [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) 與 [`.github/pull_request_template.md`](.github/pull_request_template.md) 統一規定 PR 標題必須以 `TD-XXX` 命名／開頭（例如 `TD-XXX: <摘要>`）。
+  2. 於 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 新增 PR 標題格式檢查（遵守 `SECURITY.md` 領域 7：以 `env:` 傳遞 `github.event.pull_request.title`，禁止直接拼接 Shell）。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/worktree-manager.mjs:500`）：`cleanupManagedWorktree` 比對 `targetWt === primaryRoot` 尚未套用同檔 `pathKey()` 大小寫正規化，Windows 上若磁碟機代號大小寫不同可能略過早期防護（雖由 `git worktree remove` 原生拒絕，但統一正規化更嚴謹）。
