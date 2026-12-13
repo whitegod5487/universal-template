@@ -22,6 +22,40 @@
 
 ## 待辦項目（按優先次序排列）
 
+### [B] TD-007 — Gate 2 派工包 CLI 與測試
+- **原因**：TD-006 D2 明定本次為 docs-only；Gate 2 A／B 審查均指出 Gate 2 Review Packet 目前僅有文件層規範，尚無機器強制檢核。
+- **擬做方向**：將 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 之 Gate 2 Review Packet 從文件規範升級為可機器檢核的 CLI（例如 `gate2-packet`），並於 `tests/` 補齊對應覆蓋。
+- **風險註記**：與 TD-005 已合併的 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 路徑重疊，需重新劃定 Owned Paths。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
+### [B] TD-008 — 審查協議條文加固（R-01～R-04）
+- **原因**：Gate 2 A 審查終態判定（R-03 為 C 級）要求加固審查協議：R-03 SECURITY 類 finding 一律三方全量重審，不得適用縮減重審；R-01 縮減重審工件格式、核驗人、禁止事後補記須明文；R-02 計畫書 D5 摘要與 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)／[`DECISIONS.md`](DECISIONS.md) 條文對齊，避免援引較寬鬆版本；R-03 條文衝突——[`AGENTS.md`](AGENTS.md) 紅線 5（三獨立 APPROVE）與 D5 縮減重審例外之表述對齊（維持 `AGENTS.md` ≤120 行）；R-04 批准連結限定 repo 內 PR／Issue／`DECISIONS.md` commit，禁外部 URL。
+- **擬做方向**：同步修訂 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`DECISIONS.md`](DECISIONS.md)、[`AGENTS.md`](AGENTS.md) 與計畫書 D5 條文，並補相應機器檢核或測試。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
+### [B] TD-011 — TD-006 Gate 3 與合併前置
+- **狀態**：待 Developer 批准／未開始
+- **原因**：TD-006 尚待 Developer 明確批准 Gate 3，且合併與 rebase 順序、五項驗證重跑及 merge 後 worktree cleanup 尚須依序執行。
+- **擬做方向**：
+  1. Developer 明確批准 Gate 3。
+  2. 合併順序：先合併 TD-003（`worker-td003`），TD-006 再 rebase 至新 `origin/main`；預期衝突僅 `To Do List.md` 與 [`changelog.md`](changelog.md)（頂部條目），[`changelog.md`](changelog.md) 只可新增、歷史 byte 級凍結。
+  3. rebase 後重跑五項：`verify-docs --max-stale-days 90 --strict`、`ci-guard --base origin/main`、`node --test`、`verify-scope`、`merge-tree`。
+  4. merge 後執行 worktree cleanup，清除 `.worktree-env.json` 舊租約殘留。
+- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
+
+### [C] TD-010 — Worktree／租約生命週期修正
+- **原因**：Worktree 內 `.worktree-env.json` 仍記舊租約 `architect-td006`（單一路徑），與 `.agent-locks/worker-td006.json`（11 路徑）不同步，`brief` 可能顯示過期 slot／scope；且 `--release`（[`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)）與 `worktree-manager cleanup` 共用之 `releaseLease` 均未保留租約歷史（TD-006 過程曾釋放 `architect-td006`）。
+- **擬做方向**：租約 re-lease 時同步 `.worktree-env.json`；補 release 審計軌跡；cleanup 流程文件化。上述檔案仍屬 gitignore 紅線，禁止提交。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
+### [C] TD-009 — TD-006 文件清整（C 級殘項）
+- **原因**：Gate 2 審查遺留之文件潤飾殘項：
+  1. [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)：第 461 行 D6 死條件句（改「已落實」語氣）、死條件句群（約 :368／:424／:445／:470）、2.1.G 節「4.3–4.5」與 2.5 節「新增第 8 節」之章節編號不一致。
+  2. [`changelog.md`](changelog.md)：v0.3.0 證據列舉 4/4 錨點，未含 `ADR-005`（建議 5/5）。
+  3. `plans/04...:456`：D1 替代欄 `—` 可改「無（03 已佔用）」以提升可讀性。
+- **擬做方向**：僅文件潤飾，不改變任何決策語意；[`changelog.md`](changelog.md) 僅可新增、不得改寫歷史。
+- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
+
 ### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
 - **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
