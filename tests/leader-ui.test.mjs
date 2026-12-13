@@ -8,7 +8,9 @@ import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import {
   buildDryRunCommand,
+  isShellCommand,
   parseArgs,
+  promptHidden,
   redactSecret,
   resolveApiKey,
   runRepl,
@@ -120,6 +122,64 @@ test('leader-ui rejects --key-stdin combined with --input -', () => {
   assert.match(result.stdout, /不可與 --input - 併用/);
 });
 
+test('leader-ui rejects --prompt-key combined with --input -', () => {
+  const result = run(['--once', '--input', '-', '--prompt-key'], { input: 'sk-test-key\n' });
+  assert.equal(result.status, 2);
+  assert.match(result.stdout, /--prompt-key 不可與 --input - 併用/);
+});
+
+test('leader-ui detects shell commands instead of treating them as requests', () => {
+  assert.equal(isShellCommand('$env:LEADER_UI_API_KEY="x"'), true);
+  assert.equal(isShellCommand('set LEADER_UI_API_KEY=x'), true);
+  assert.equal(isShellCommand('set /p LEADER_UI_API_KEY='), true);
+  assert.equal(isShellCommand('set VAR = x'), true);
+  assert.equal(isShellCommand('export LEADER_UI_API_KEY=x'), true);
+  assert.equal(isShellCommand('export X = 1'), true);
+  assert.equal(isShellCommand('setx LEADER_UI_API_KEY x'), true);
+  assert.equal(isShellCommand('請拆解 TD-014'), false);
+  assert.equal(isShellCommand('set up Wave 2 dispatch'), false);
+  assert.equal(isShellCommand('export the plan'), false);
+});
+
+test('leader-ui REPL prints a hint for shell commands', async () => {
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  let output = '';
+  stdout.on('data', (chunk) => {
+    output += chunk.toString();
+  });
+  const done = runRepl({
+    stdin,
+    stdout,
+    secret: '',
+    statusProvider: () => ({ activeLeases: [], scopeOverlaps: [], pairwiseConflicts: [] }),
+  });
+  stdin.write('$env:LEADER_UI_API_KEY="sk-x"\n');
+  stdin.write('/quit\n');
+  stdin.end();
+  await done;
+  assert.match(output, /請先在終端設定環境變數/);
+});
+
+test('leader-ui promptHidden rejects non-TTY input', async () => {
+  await assert.rejects(() => promptHidden({ stdin: new PassThrough(), stdout: new PassThrough() }), /需要 TTY/);
+});
+
+test('leader-ui promptHidden reads value without echoing it', async () => {
+  const stdin = new PassThrough();
+  stdin.isTTY = true;
+  const stdout = new PassThrough();
+  let output = '';
+  stdout.on('data', (chunk) => {
+    output += chunk.toString();
+  });
+  const answerPromise = promptHidden({ stdin, stdout });
+  stdin.write('  sk-hidden-123456  \n');
+  const answer = await answerPromise;
+  assert.equal(answer, 'sk-hidden-123456');
+  assert.ok(!output.includes('sk-hidden-123456'));
+});
+
 test('leader-ui REPL redacts the session key', async () => {
   const secret = 'sk-repl-secret-value-123456';
   const stdin = new PassThrough();
@@ -176,11 +236,13 @@ test('leader-ui reports controlled errors for missing files', () => {
   const report = run(['--report', 'missing-report-td014.md']);
   assert.equal(report.status, 1);
   assert.match(report.stdout, /REPORT_UNREADABLE/);
+  assert.match(report.stdout, /ENOENT/);
   assert.ok(!report.stderr.includes('node:fs'));
 
   const once = run(['--once', '--input', 'missing-input-td014.txt']);
   assert.equal(once.status, 2);
   assert.match(once.stdout, /ONCE_ERROR/);
+  assert.match(once.stdout, /ENOENT/);
   assert.ok(!once.stderr.includes('node:fs'));
 });
 

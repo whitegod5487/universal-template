@@ -151,13 +151,44 @@ export function renderHelp() {
     '  node scripts/leader-ui.mjs --status        輸出目前租約與衝突摘要',
     '  node scripts/leader-ui.mjs --report <file> 驗證 Leader 報告格式',
     '  node scripts/leader-ui.mjs --dry-run <action> [--agent <id> --task TD-XXX --branch <ref>]',
+    '  node scripts/leader-ui.mjs --prompt-key   啟動時隱藏輸入 API Key（需 TTY）',
     '  node scripts/leader-ui.mjs --help',
     '',
     'API Key：',
-    '  - 僅接受環境變數（預設 LEADER_UI_API_KEY）或 --key-stdin。',
+    '  - 僅接受環境變數（預設 LEADER_UI_API_KEY）、--prompt-key（需 TTY、隱藏輸入）或 --key-stdin。',
     '  - 禁止 --api-key（避免 shell history）；不會寫入任何檔案或日誌。',
     '  - 本 MVP 不連網；Key 僅用於輸出脫敏，不會被使用或傳送。',
   ].join('\n');
+}
+
+export function isShellCommand(line) {
+  return /^(?:\$env:\w+\s*=|set(?:\s+\/p)?\s+\w+\s*=|setx\s+\w+(?:\s|$)|export\s+\w+\s*=)/i.test(
+    String(line || '').trim(),
+  );
+}
+
+export function promptHidden({ prompt = 'API Key: ', stdin = process.stdin, stdout = process.stdout } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!stdin.isTTY) {
+      reject(new Error('--prompt-key 需要 TTY；非互動環境請用環境變數或 --key-stdin'));
+      return;
+    }
+    const rl = createInterface({ input: stdin, output: stdout, terminal: true });
+    if (typeof rl._writeToOutput !== 'function') {
+      rl.close();
+      reject(new Error('目前 Node 版本不支援隱藏輸入；請改用環境變數或 --key-stdin'));
+      return;
+    }
+    const original = rl._writeToOutput;
+    rl._writeToOutput = () => {};
+    stdout.write(prompt);
+    rl.question('', (answer) => {
+      rl._writeToOutput = original;
+      rl.close();
+      stdout.write('\n');
+      resolve(answer.trim());
+    });
+  });
 }
 
 export function parseArgs(argv) {
@@ -173,6 +204,7 @@ export function parseArgs(argv) {
     else if (arg === '--status') opts.status = true;
     else if (arg === '--once') opts.once = true;
     else if (arg === '--key-stdin') opts.keyStdin = true;
+    else if (arg === '--prompt-key') opts.promptKey = true;
     else if (arg === '--input' && argv[i + 1]) {
       opts.input = argv[i + 1];
       i += 1;
@@ -269,6 +301,8 @@ export async function runRepl({
       writer.line(renderHelp());
     } else if (input === '/status') {
       writer.line(summarizeStatus(statusProvider()).text);
+    } else if (isShellCommand(input)) {
+      writer.line('提示：請先在終端設定環境變數，再啟動 UI；REPL 內只接受 /help、/status、/quit 或需求文字。');
     } else {
       writer.line(renderLeaderReply(input));
     }
@@ -283,7 +317,7 @@ function readInputText(value) {
   return readFileSync(value, 'utf8');
 }
 
-function main() {
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -293,6 +327,11 @@ function main() {
     return;
   }
   const writer = new SafeWriter((text) => process.stdout.write(text));
+  if (opts.promptKey && (opts.status || opts.report || opts.dryRun || opts.keyStdin)) {
+    writer.line('KEY_ERROR: --prompt-key 不可與 --status／--report／--dry-run／--key-stdin 併用');
+    process.exitCode = 2;
+    return;
+  }
 
   if (opts.help) {
     writer.line(renderHelp());
@@ -302,8 +341,8 @@ function main() {
     let reportText = '';
     try {
       reportText = readFileSync(opts.report, 'utf8');
-    } catch {
-      writer.line('REPORT_UNREADABLE: 無法讀取報告檔案');
+    } catch (error) {
+      writer.line(`REPORT_UNREADABLE: 無法讀取報告檔案 (${error.code || 'UNKNOWN'})`);
       process.exitCode = 1;
       return;
     }
@@ -352,10 +391,21 @@ function main() {
       process.exitCode = 2;
       return;
     }
+    if (opts.promptKey && opts.input === '-') {
+      writer.line('ONCE_ERROR: --prompt-key 不可與 --input - 併用');
+      process.exitCode = 2;
+      return;
+    }
     let key = '';
     try {
-      if (opts.keyStdin) key = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv, keyStdin: readFileSync(0, 'utf8') });
-      else key = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv });
+      if (opts.promptKey) {
+        if (!process.stdin.isTTY) throw new Error('--prompt-key 需要 TTY；請改用環境變數或 --key-stdin');
+        key = await promptHidden();
+      } else if (opts.keyStdin) {
+        key = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv, keyStdin: readFileSync(0, 'utf8') });
+      } else {
+        key = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv });
+      }
     } catch (error) {
       writer.line(`KEY_ERROR: ${error.message}`);
       process.exitCode = 2;
@@ -364,8 +414,8 @@ function main() {
     let input = '';
     try {
       input = readInputText(opts.input);
-    } catch {
-      writer.line('ONCE_ERROR: 無法讀取輸入檔案');
+    } catch (error) {
+      writer.line(`ONCE_ERROR: 無法讀取輸入檔案 (${error.code || 'UNKNOWN'})`);
       process.exitCode = 2;
       return;
     }
@@ -385,7 +435,8 @@ function main() {
   }
   let replKey = '';
   try {
-    replKey = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv });
+    if (opts.promptKey) replKey = await promptHidden();
+    else replKey = resolveApiKey({ env: process.env, keyEnv: opts.keyEnv });
   } catch (error) {
     writer.line(`KEY_ERROR: ${error.message}`);
     process.exitCode = 2;
@@ -398,5 +449,8 @@ function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+  main().catch((error) => {
+    process.stderr.write(`${redactSecret(error.message)}\n`);
+    process.exitCode = 1;
+  });
 }

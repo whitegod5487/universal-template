@@ -5,6 +5,37 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.8 — 2026-12-14（Leader UI UX 潤飾：`--prompt-key`、REPL shell 提示、錯誤碼 — TD-014）
+
+在不改變安全邊界的前提下，補強 Leader UI 的互動體驗：啟動時可隱藏輸入 API Key、REPL 不再把 shell 設定指令當成需求、缺檔錯誤保留錯誤碼但不輸出堆疊。
+
+### 新增（Added）
+
+- [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)：`--prompt-key` 以 TTY 隱藏輸入讀取 Key（需 TTY；非 TTY exit 2）；與 `--status`／`--report`／`--dry-run`／`--key-stdin`／`--input -` 互斥；REPL 對 `$env:`／`set X=`／`set /p X=`／`export X=` 只提示「請先在終端設定環境變數」，不執行任何指令。
+- [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs)：新增 `--prompt-key` 互斥、`isShellCommand` 邊界（含英文自然語言反例）、`promptHidden` 正向不回顯、缺檔 `ENOENT` 等測試（32/32）。
+
+### 變更（Changed）
+
+- [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)：`--report`／`--once --input` 缺檔錯誤保留 `error.code`（如 `ENOENT`）但不輸出 node 堆疊；help 的 API Key 段補列 `--prompt-key`。
+- [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)：§1.1、§4、§5、§7 同步 `--prompt-key` 與互斥條件。
+- [`README.md`](README.md)：Quick Start 補 `--prompt-key`，並提醒 `cmd.exe` 的 `set /p` 會回顯字元。
+
+### Gate 2（三份獨立審查，`reviewed_sha = b4f71c2`）
+
+- Agent 1（安全）：`APPROVE`（隱藏輸入、全程互斥、無網路／落檔）。
+- Agent 2（衝突與回歸）：`APPROVE`（32/32 測試、merge-tree 對 base 零衝突、plan／README／help 一致）。
+- Agent 3（目標與防漂移）：`APPROVE`（前輪 B 級文件漂移已修）。
+- 0 個 A／B 級；C/D/E 為可用性與文件註記。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs`：PASS（32/32）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td014b --main main`：PASS（`SCOPE_OK`，4 檔）。
+- `git merge-tree --write-tree 86e5d8a feat/td-014-leader-ui-polish`：exit 0（零衝突）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併。
+
 ## v0.3.7 — 2026-12-14（Leader UI：零依賴本機 TUI 與 session-only API Key — TD-014）
 
 新增 Developer 可直接使用的本機 Leader UI：輸入需求／指令、取得固定六欄位 Leader 輸出，並以安全方式注入 API Key；維持零第三方依賴、不開 TCP 埠、不常駐、預設不連網。
