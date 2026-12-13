@@ -5,6 +5,38 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.2 — 2026-12-14（`preflight-git.mjs` Git ref 白名單與 fail-closed 脫敏 — TD-004 / `SEC-2`）
+
+補齊 Gate 2 Agent 1 於 TD-006 安全審查提出之 `SEC-2`：`inspectPreflight` 的 `main` 與 `claimLease` 的 `branch` 參數在進入任何 Git 操作前，必須通過與 `worktree-manager.mjs` 對齊的 ref 白名單，並以 fail-closed 與脫敏錯誤訊息回報。
+
+### 變更（Changed）
+
+- [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)：新增並匯出 `validateGitRef()`（`SAFE_REF_RE`、禁前導 `-`、禁 `..`、空字串拒絕）；`detectBaseRef()` 的 `rev-parse --verify` 加上 `--end-of-options`；`inspectPreflight()` 於任何 Git 動作前驗證 `main`／`branch`，非法即回傳 `{ ok: false, error }`（CLI exit 2）；`claimLease()` 於碰撞檢查與租約寫入前驗證 `branch`，非法即拋錯且不落租約檔。
+- [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)：新增合法／非法 ref、選項注入、shell 注入、換行／NUL、`inspectPreflight`／`claimLease` fail-closed、CLI exit code 與錯誤訊息脫敏測試。
+
+### 安全（Security）
+
+- 對所有使用者可控 ref 採白名單＋`execFileSync(..., { shell: false })`＋`--end-of-options` 參數邊界，關閉 `--upload-pack` 類選項注入與命令注入路徑。
+- 驗證錯誤僅輸出欄位名稱與輸入長度，不回顯原始輸入，降低終端 escape／log injection 風險。
+- 未新增依賴、未新增網路或常駐程序；未修改 `.github/`、`SECURITY.md` 或任何紅線檔案。
+
+### Gate 2（三份獨立審查，`reviewed_sha = 09c5204`）
+
+- Agent 1（安全）：`APPROVE`（0 個 A 級、0 個未豁免 B 級）。
+- Agent 2（衝突與回歸）：`APPROVE`（11/11 測試、`merge-tree` 零衝突、無既有分支名回歸）。
+- Agent 3（目標與防漂移）：`APPROVE`（`SEC-2` 逐條達標、`verify-scope` 零越界）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --check scripts/preflight-git.mjs`、`node --check tests/governance-scripts.test.mjs`：PASS（exit 0）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（11/11）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`）。
+- `node scripts/worktree-manager.mjs verify-scope`：PASS（`SCOPE_OK`）。
+- `git merge-tree --write-tree origin/main sec/td-004-preflight-ref-whitelist`：exit 0（零衝突）。
+- `git diff --check`：PASS（無空白錯誤）。
+
 ## v0.3.1 — 2026-12-14（GitHub 社群標準、MIT 授權、無障礙聲明與 Public 主幹保護 — TD-013）
 
 配合倉庫正式轉為 Public，補齊 GitHub Community Standards 檢查表所有文件、MIT 授權與無障礙聲明，並正式啟用 `main` 分支保護規則。
