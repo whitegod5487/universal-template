@@ -22,7 +22,7 @@
 
 | 主題檔案 | 綁定路徑（`Scope Paths`） | 核心摘要 | 條目數 | 最後驗證 |
 | :--- | :--- | :--- | :---: | :---: |
-| [`worktree-and-platform.md`](worktree-and-platform.md) | `scripts/preflight-git.mjs`, `scripts/worktree-manager.mjs`, `docs/GITHUB_WORKFLOW.md` | Windows PowerShell 5.1 語法限制、`npm.ps1` 權限阻擋、Worktree 共用 `.git` 租約機制與 GitHub Private 保護 API 限制 | 3 | `2026-12-13` |
+| [`worktree-and-platform.md`](worktree-and-platform.md) | `scripts/preflight-git.mjs`, `scripts/worktree-manager.mjs`, `docs/GITHUB_WORKFLOW.md` | Windows PowerShell 5.1 語法限制、`npm.ps1` 權限阻擋、Worktree 共用 `.git` 租約機制與 GitHub Branch Protection 平台差異 | 3 | `2026-12-14` |
 
 ---
 

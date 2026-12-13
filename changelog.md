@@ -5,6 +5,36 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.1 — 2026-12-14（GitHub 社群標準、MIT 授權、無障礙聲明與 Public 主幹保護 — TD-013）
+
+配合倉庫正式轉為 Public，補齊 GitHub Community Standards 檢查表所有文件、MIT 授權與無障礙聲明，並正式啟用 `main` 分支保護規則。
+
+### 新增（Added）
+
+- [`LICENSE`](LICENSE)：新增 MIT 開源授權條款（`Copyright (c) 2026 whitegod5487`）。
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)：採用 Contributor Covenant v2.1 社群行為準則並指向 Repository 私密回報窗口（無個人電子郵件外洩）。
+- [`CONTRIBUTING.md`](CONTRIBUTING.md)：補充貢獻前必讀清單、Worktree 隔離、`TD-XXX` PR 標題規範、提交前本機必測指令與四方 Merge Gate 說明。
+- [`ACCESSIBILITY.md`](ACCESSIBILITY.md)：新增無障礙使用聲明、純文字／非色盲依賴 CLI 規範、支援環境、已知限制與障礙回報方式。
+- [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml)、[`.github/ISSUE_TEMPLATE/feature_request.yml`](.github/ISSUE_TEMPLATE/feature_request.yml)、[`.github/ISSUE_TEMPLATE/config.yml`](.github/ISSUE_TEMPLATE/config.yml)：建立結構化 Defect／Feature Issue 表單與安全漏洞私密通報導引（停用空白 Issue）。
+
+### 變更（Changed）
+
+- [`README.md`](README.md)：於檔案導覽表同步登錄上述社群標準與 Issue 範本檔案。
+- [`docs/agent-notes/worktree-and-platform.md`](docs/agent-notes/worktree-and-platform.md) 與 [`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md)：更新 `Last Verified` 為 `2026-12-14`，並於 `NOTE-003` 補註倉庫轉為 Public 後已正式透過 `gh api` 啟用 `main` Branch Protection。
+- [`To Do List.md`](To%20Do%20List.md)：登錄已完成項目 `[C] TD-013`（`v0.3.1`）並將 `下一個可用編號` 更新為 `TD-014`。
+
+### 安全（Security）
+
+- `.github/ISSUE_TEMPLATE/config.yml` 設定 `blank_issues_enabled: false`，引導安全漏洞改走 GitHub Security Advisories 私密通報；公開文件零個人電子郵件／PII 外洩。
+- GitHub `main` Branch Protection 已啟用：`enforce_admins=true`、`required_status_checks.strict=true`（綁定 `Governance, Anti-Rot & Security Guard` 與 `Downstream Project Build & Test Checks`）、禁止 force-push 與刪分支、要求對話解決。
+
+### 測試與驗證（Tests / Evidence）
+
+- 執行 `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK (v0.3.1)`）。
+- 執行 `node scripts/ci-guard.mjs --base origin/main --pr-title "TD-013: Add GitHub community standards, MIT license, and accessibility policy"`：PASS（`CI_GUARD_OK`）。
+- 執行 `node scripts/worktree-manager.mjs verify-scope --agent worker-td013 --main main`：PASS（`SCOPE_OK`）。
+- 執行 `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（10/10）。
+
 ## v0.3.0 — 2026-12-13（Leader 單一互動介面與 Gate 2 自動調度協議 — TD-006）
 
 建立 Developer → Leader → Worker／Reviewer 的單一互動模型：Developer 只與 Leader 對話；Leader 純協調不寫業務碼，以 Cut & Dispatch 契約多工派工；Worker 完成 Gate 1 與 `verify-scope` 後，由 Leader／Review Dispatcher 自動調度三個全新上下文審查 Agent 完成 Gate 2，最終由 Leader 彙整呈交 Gate 3。
