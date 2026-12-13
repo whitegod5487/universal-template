@@ -73,16 +73,20 @@
 - **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
 - **加註**：（對映 Gate 2-A O-02／O-04）
 
-### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
-- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
-- **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ---
 
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
+- **完成**：2026-12-14（v0.3.2）
+- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
+- **實際內容**：
+  1. 於 [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs) 新增 `validateGitRef()`，並於 `inspectPreflight()`／`claimLease()` 進入 Git 操作前 fail-closed 驗證 `main`／`branch`；所有 `rev-parse --verify` 加上 `--end-of-options`，Git 呼叫維持 `shell: false`。
+  2. 於 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) 補齊合法／非法 ref、選項與 shell 注入、換行／NUL、CLI exit code 與錯誤訊息脫敏測試（11/11 通過）。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 09c5204`；0 個 A／B 級。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [C] TD-013 — GitHub 社群標準檔案齊備、MIT 授權、無障礙聲明與 Public 主幹保護
 - **完成**：2026-12-14（v0.3.1）
