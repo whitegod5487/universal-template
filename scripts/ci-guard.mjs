@@ -17,6 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateContent } from './gate2-packet.mjs';
+import { redactSecret } from './leader-ui.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(HERE, '..');
@@ -277,9 +278,9 @@ export function runCiGuard(options = {}) {
     const packetPath = resolve(repoRoot, options.gate2PacketPath);
     try {
       const source = readFileSync(packetPath, 'utf8');
-      const result = validateContent(source, { strict: true });
+      const result = validateContent(source, { strict: true, kind: options.gate2Kind });
       gate2PacketCheck = { checked: true, ok: result.ok, kind: result.kind, errors: result.errors };
-      for (const error of result.errors) errors.push(`Gate 2 派工包驗證失敗：${error}`);
+      for (const error of result.errors) errors.push(`Gate 2 派工包驗證失敗：${redactSecret(error)}`);
     } catch (error) {
       gate2PacketCheck = {
         checked: true,
@@ -324,6 +325,11 @@ function parseArgs(argv) {
     } else if (arg === '--gate2-packet' && argv[i + 1]) {
       opts.gate2PacketPath = argv[i + 1];
       i += 1;
+    } else if (arg === '--gate2-kind' && argv[i + 1]) {
+      opts.gate2Kind = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`未知或缺少值的參數：${arg}`);
     }
   }
   return opts;
@@ -331,7 +337,13 @@ function parseArgs(argv) {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
-  const opts = parseArgs(process.argv.slice(2));
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`[ci-guard] ERROR: ${redactSecret(error.message)}`);
+    process.exit(2);
+  }
   const result = runCiGuard(opts);
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));

@@ -6,20 +6,21 @@
  * 從文件規範升級為可機器檢核的 CLI。
  *
  * 用法：
- *   node scripts/gate2-packet.mjs generate --agent <id> [--task TD-XXX] [--round <n>]
- *       [--main main] [--tests <text>] [--gate1 <text>] [--risks <text>]
- *       [--out-of-scope <text>] [--out <path>] [--json]
- *   node scripts/gate2-packet.mjs validate --file <path> [--strict] [--json]
+ *   node scripts/gate2-packet.mjs generate --agent <id> [--task TD-XXX] [--plan <path>]
+ *       [--round <n>] [--previous-findings <ids>] [--main main]
+ *       [--tests <text>] [--gate1 <text>] [--risks <text>]
+ *       [--out-of-scope <text>] [--out <repo-relative .md>] [--json]
+ *   node scripts/gate2-packet.mjs validate --file <path> [--strict] [--kind packet|report] [--json]
  *   node scripts/gate2-packet.mjs --help
  *
  * 設計原則：
- * - 只讀租約與 git，不修改工作區（除明確 --out）。
+ * - 只讀租約與 git，不修改工作區（除明確 --out，且限 repo 內 .md）。
  * - 禁止虛構：未提供之測試／Gate 1 內容會寫入 PENDING 標記，validate 必定失敗。
- * - 密鑰、Token、PII 與原始 patch 一律拒絕；外部連結僅允許本 repo GitHub PR／Issue／Commit。
+ * - 密鑰、Token、PII 與原始 patch 一律拒絕；連結僅允許 repo 相對路徑或本 repo GitHub PR／Issue／Commit。
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactSecret } from './leader-ui.mjs';
@@ -38,9 +39,20 @@ const VERDICT_RE = /^(APPROVE|BLOCK)$/;
 const SEVERITY_RE = /^[A-E]$/;
 const MAX_PACKET_BYTES = 256 * 1024;
 const PENDING = 'PENDING';
+const OUT_DENY_SEGMENTS = new Set([
+  '.git',
+  '.agent-locks',
+  'node_modules',
+  'data',
+  'backups',
+  'dist',
+  'build',
+  'coverage',
+]);
 
 export const REQUIRED_PACKET_FIELDS = [
   'task',
+  'plan',
   'branch',
   'base_sha',
   'head_sha',
@@ -51,6 +63,7 @@ export const REQUIRED_PACKET_FIELDS = [
 
 export const REQUIRED_SECTIONS = [
   '## Diff Stat',
+  '## Changed Files',
   '## Test Evidence',
   '## Gate 1 Report',
   '## Security Contact Points / Known Risks',
@@ -59,6 +72,7 @@ export const REQUIRED_SECTIONS = [
 const HEADER_FIELD_RE = /^- ([a-z_]+):\s*(.*)$/;
 const REPO_GITHUB_URL_RE =
   /^https:\/\/github\.com\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\/(pull|issues|commit)\/[A-Za-z0-9._-]+$/;
+const EXTERNAL_LIKE_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|www\.)/i;
 
 function fail(code, message) {
   return Object.assign(new Error(message), { code });
@@ -92,6 +106,11 @@ function validatePath(p) {
   return text;
 }
 
+/** 將多行區塊中的清單項目轉義，避免偽造派工包標頭欄位。 */
+function quoteBlock(text) {
+  return redactSecret(text).replace(/^(- )/gm, '\\$1');
+}
+
 export function buildPacket(input = {}) {
   const task = validateTaskId(input.task);
   const branch = validateRef(input.branch);
@@ -102,6 +121,8 @@ export function buildPacket(input = {}) {
   if (ownedPaths.length === 0) throw fail('BAD_OWNED_PATHS', 'owned_paths 不可為空');
   const outOfScope = String(input.outOfScope || '').trim();
   if (!outOfScope) throw fail('BAD_OUT_OF_SCOPE', 'out_of_scope 不可為空');
+  const plan = String(input.plan || 'none').trim();
+  if (!plan || /[\r\n]/.test(plan)) throw fail('BAD_PLAN', 'plan 不可為空或含換行');
 
   const round = Number.parseInt(String(input.round ?? '1'), 10);
   if (!Number.isInteger(round) || round < 1) throw fail('BAD_ROUND', `無效的 round：${input.round}`);
@@ -109,8 +130,10 @@ export function buildPacket(input = {}) {
   if (round > 1 && !previousFindings) {
     throw fail('MISSING_PREVIOUS_FINDINGS', 'round > 1 時必須提供前次 finding ID');
   }
+  if (/[\r\n]/.test(previousFindings)) throw fail('BAD_PREVIOUS_FINDINGS', 'previous_findings 不可含換行');
 
   const diffStat = String(input.diffStat || '').trim() || `${PENDING}：請貼 git diff --stat <base>...<head>`;
+  const changedFiles = String(input.changedFiles || '').trim() || `${PENDING}：請貼 git diff --name-status`;
   const tests = String(input.tests || '').trim() || `${PENDING}：請貼實際執行指令與結果`;
   const gate1 = String(input.gate1 || '').trim() || `${PENDING}：請貼 Gate 1 自審摘要`;
   const risks = String(input.risks || '').trim() || `${PENDING}：請列出安全觸點與已知風險`;
@@ -119,6 +142,7 @@ export function buildPacket(input = {}) {
     `# Gate 2 Review Packet — ${task}`,
     '',
     `- task: ${task}`,
+    `- plan: ${plan}`,
     `- branch: ${branch}`,
     `- base_sha: ${baseSha}`,
     `- head_sha: ${headSha}`,
@@ -126,54 +150,71 @@ export function buildPacket(input = {}) {
     `- round: ${round}`,
     `- previous_findings: ${previousFindings}`,
     `- owned_paths: ${ownedPaths.join(', ')}`,
-    `- out_of_scope: ${outOfScope}`,
+    `- out_of_scope: ${redactSecret(outOfScope)}`,
     '',
     '## Diff Stat',
     '',
     '```text',
-    redactSecret(diffStat),
+    quoteBlock(diffStat),
+    '```',
+    '',
+    '## Changed Files',
+    '',
+    '```text',
+    quoteBlock(changedFiles),
     '```',
     '',
     '## Test Evidence',
     '',
     '```text',
-    redactSecret(tests),
+    quoteBlock(tests),
     '```',
     '',
     '## Gate 1 Report',
     '',
     '```text',
-    redactSecret(gate1),
+    quoteBlock(gate1),
     '```',
     '',
     '## Security Contact Points / Known Risks',
     '',
-    redactSecret(risks),
+    quoteBlock(risks),
     '',
   ].join('\n');
 }
 
 export function parsePacket(text) {
   const fields = {};
-  for (const line of String(text).split(/\r?\n/)) {
+  const duplicates = [];
+  const header = String(text).split(/\r?\n## /)[0];
+  for (const line of header.split(/\r?\n/)) {
     const match = HEADER_FIELD_RE.exec(line);
-    if (match) fields[match[1]] = match[2].trim();
+    if (!match) continue;
+    if (Object.prototype.hasOwnProperty.call(fields, match[1])) duplicates.push(match[1]);
+    fields[match[1]] = match[2].trim();
   }
+  Object.defineProperty(fields, '__duplicates', { value: duplicates, enumerable: false });
   return fields;
 }
 
 function findLinks(text) {
   const links = new Set();
   for (const match of String(text).matchAll(/\]\(([^)\s]+)\)/g)) links.add(match[1]);
-  for (const match of String(text).matchAll(/https?:\/\/[^\s)]+/g)) links.add(match[0]);
+  for (const match of String(text).matchAll(/href\s*=\s*["']([^"']+)["']/gi)) links.add(match[1]);
+  for (const match of String(text).matchAll(/(?:^|[\s(])((?:https?:)?\/\/[^\s)]+|www\.[^\s)]+)/gi)) {
+    links.add(match[1]);
+  }
+  for (const match of String(text).matchAll(/\b(?:javascript|data|vbscript|file|mailto):[^\s)]+/gi)) {
+    links.add(match[0]);
+  }
   return [...links];
 }
 
 function checkLinks(text, errors) {
   for (const link of findLinks(text)) {
-    if (!/^[a-z]+:\/\//i.test(link)) continue; // 相對路徑視為 repo 內
+    if (!EXTERNAL_LIKE_RE.test(link)) continue; // 僅沒有 scheme、// 或 www. 者視為 repo 相對路徑
     if (!REPO_GITHUB_URL_RE.test(link)) {
-      errors.push(`禁止外部連結（僅允許本 repo 內相對路徑或 GitHub PR／Issue／Commit）：${link}`);
+      errors.push(`禁止外部連結（僅允許本 repo 相對路徑或 GitHub PR／Issue／Commit）：${link}`);
     }
   }
 }
@@ -196,6 +237,9 @@ export function validatePacket(text, { strict = true } = {}) {
   checkCommonHygiene(source, errors);
 
   const fields = parsePacket(source);
+  if (fields.__duplicates.length > 0) {
+    errors.push(`標頭欄位重複：${[...new Set(fields.__duplicates)].join(', ')}`);
+  }
   for (const name of REQUIRED_PACKET_FIELDS) {
     const value = fields[name];
     if (!value) {
@@ -270,7 +314,9 @@ export function validateReviewReport(text) {
     }
     if (severities.length !== ids.length) errors.push('每筆 finding 必須同時具備 id 與 severity');
   }
-  if (/security_finding:\s*yes/i.test(source) && /reduced_review:\s*yes/i.test(source)) {
+  const securityFinding = /security[_-]?finding\s*[:：]\s*(?:yes|true|1)\b/i.test(source);
+  const reducedReview = /reduced[_-]?review\s*[:：]\s*(?:yes|true|1)\b/i.test(source);
+  if (securityFinding && reducedReview) {
     errors.push('SECURITY 類 finding 不得適用縮減重審（需三方全量重審）');
   }
   checkLinks(source, errors);
@@ -278,11 +324,15 @@ export function validateReviewReport(text) {
 }
 
 export function detectKind(text) {
-  return /^role:\s*/m.test(String(text)) ? 'report' : 'packet';
+  const source = String(text);
+  return /^role:\s*/m.test(source) && !/^## Diff Stat/m.test(source) ? 'report' : 'packet';
 }
 
 export function validateContent(text, options = {}) {
-  const kind = detectKind(text);
+  const kind = options.kind || detectKind(text);
+  if (kind !== 'packet' && kind !== 'report') {
+    return { ok: false, kind: null, fields: {}, errors: [`未知的 kind：${kind}`] };
+  }
   const result = kind === 'report' ? validateReviewReport(text) : validatePacket(text, options);
   return { ...result, kind };
 }
@@ -303,16 +353,59 @@ export function resolveLeaseRoot() {
 
 export function readLease(agentId) {
   if (!SAFE_AGENT_RE.test(String(agentId || ''))) throw fail('BAD_AGENT', `無效的 agent id：${agentId}`);
-  const path = resolve(resolveLeaseRoot(), '.agent-locks', `${agentId}.json`);
-  if (!existsSync(path)) throw fail('LEASE_NOT_FOUND', `找不到租約：${path}`);
+  const leaseRoot = resolveLeaseRoot();
+  const path = resolve(leaseRoot, '.agent-locks', `${agentId}.json`);
+  if (!existsSync(path)) {
+    throw fail('LEASE_NOT_FOUND', `找不到租約：${relative(leaseRoot, path).replace(/\\/g, '/')}`);
+  }
   return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+export function resolveSafeOutPath(out) {
+  const target = resolve(process.cwd(), out);
+  if (!/\.md$/i.test(target)) throw fail('BAD_OUT', '--out 僅允許 .md 檔');
+  const rel = relative(REPO_ROOT, target);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    throw fail('BAD_OUT', '--out 必須位於 repo 內（避免任意路徑覆寫）');
+  }
+  const firstSegment = rel.split(/[\\/]/)[0];
+  if (OUT_DENY_SEGMENTS.has(firstSegment)) {
+    throw fail('BAD_OUT', `--out 不可寫入 ${firstSegment}/（紅線或 Git 中繼資料）`);
+  }
+  const dir = dirname(target);
+  if (existsSync(dir)) {
+    const realRoot = realpathSync(REPO_ROOT);
+    const realDir = realpathSync(dir);
+    const realRel = relative(realRoot, realDir);
+    if (realRel.startsWith('..') || isAbsolute(realRel)) {
+      throw fail('BAD_OUT', '--out 目錄經 symlink 指向 repo 外');
+    }
+  }
+  if (existsSync(target)) {
+    const head = readFileSync(target, 'utf8').slice(0, 64);
+    if (!head.startsWith('# Gate 2 Review Packet')) {
+      throw fail('BAD_OUT', '--out 目標已存在且非派工包，拒絕覆寫');
+    }
+  }
+  return target;
 }
 
 function git(args) {
   return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8', shell: false }).trim();
 }
 
-export function generatePacket({ agentId, round = 1, main = 'main', tests, gate1, risks, outOfScope } = {}) {
+export function generatePacket({
+  agentId,
+  task,
+  plan,
+  round = 1,
+  previousFindings,
+  main = 'main',
+  tests,
+  gate1,
+  risks,
+  outOfScope,
+} = {}) {
   const lease = readLease(agentId);
   const mainRef = validateRef(main);
   let baseSha;
@@ -323,13 +416,17 @@ export function generatePacket({ agentId, round = 1, main = 'main', tests, gate1
   }
   const headSha = git(['rev-parse', 'HEAD']);
   let diffStat = '';
+  let changedFiles = '';
   try {
     diffStat = git(['diff', '--stat', `${baseSha}...${headSha}`]);
+    changedFiles = git(['diff', '--name-status', `${baseSha}...${headSha}`]);
   } catch {
     diffStat = `${PENDING}：無法取得 diff stat`;
+    changedFiles = `${PENDING}：無法取得 changed files`;
   }
   return buildPacket({
-    task: lease.task,
+    task: task || lease.task,
+    plan: plan || 'none',
     branch: lease.branch,
     baseSha,
     headSha,
@@ -337,11 +434,12 @@ export function generatePacket({ agentId, round = 1, main = 'main', tests, gate1
     ownedPaths: lease.ownedPaths || lease.scopes || [],
     outOfScope: outOfScope || '',
     diffStat: diffStat || '(no changes)',
+    changedFiles: changedFiles || '(no changes)',
     tests,
     gate1,
     risks,
     round,
-    previousFindings: round > 1 ? undefined : 'none',
+    previousFindings,
   });
 }
 
@@ -349,22 +447,30 @@ export function parseArgs(argv) {
   const opts = { command: null, round: 1, main: 'main', json: false, strict: true };
   const args = [...argv];
   if (args[0] && !args[0].startsWith('-')) opts.command = args.shift();
+  const takeValue = (flag) => {
+    const value = args.shift();
+    if (value === undefined) throw fail('BAD_ARGS', `${flag} 需要值`);
+    return value;
+  };
   while (args.length > 0) {
     const arg = args.shift();
     if (arg === '--help' || arg === '-h') opts.help = true;
     else if (arg === '--json') opts.json = true;
     else if (arg === '--strict') opts.strict = true;
     else if (arg === '--no-strict') opts.strict = false;
-    else if (arg === '--agent') opts.agentId = args.shift();
-    else if (arg === '--main') opts.main = args.shift();
-    else if (arg === '--task') opts.task = args.shift();
-    else if (arg === '--round') opts.round = Number.parseInt(args.shift() || '', 10);
-    else if (arg === '--tests') opts.tests = args.shift();
-    else if (arg === '--gate1') opts.gate1 = args.shift();
-    else if (arg === '--risks') opts.risks = args.shift();
-    else if (arg === '--out-of-scope') opts.outOfScope = args.shift();
-    else if (arg === '--out') opts.out = args.shift();
-    else if (arg === '--file') opts.file = args.shift();
+    else if (arg === '--agent') opts.agentId = takeValue(arg);
+    else if (arg === '--main') opts.main = takeValue(arg);
+    else if (arg === '--task') opts.task = takeValue(arg);
+    else if (arg === '--plan') opts.plan = takeValue(arg);
+    else if (arg === '--round') opts.round = Number.parseInt(takeValue(arg), 10);
+    else if (arg === '--previous-findings') opts.previousFindings = takeValue(arg);
+    else if (arg === '--tests') opts.tests = takeValue(arg);
+    else if (arg === '--gate1') opts.gate1 = takeValue(arg);
+    else if (arg === '--risks') opts.risks = takeValue(arg);
+    else if (arg === '--out-of-scope') opts.outOfScope = takeValue(arg);
+    else if (arg === '--out') opts.out = takeValue(arg);
+    else if (arg === '--file') opts.file = takeValue(arg);
+    else if (arg === '--kind') opts.kind = takeValue(arg);
     else if (arg.startsWith('-')) throw fail('BAD_ARGS', `未知參數：${arg}`);
   }
   return opts;
@@ -375,13 +481,14 @@ function usage() {
     'Gate 2 Review Packet CLI（TD-007）— 零依賴',
     '',
     '用法：',
-    '  node scripts/gate2-packet.mjs generate --agent <id> [--task TD-XXX] [--round <n>]',
-    '    [--main main] [--tests <text>] [--gate1 <text>] [--risks <text>]',
-    '    [--out-of-scope <text>] [--out <path>] [--json]',
-    '  node scripts/gate2-packet.mjs validate --file <path> [--strict|--no-strict] [--json]',
+    '  node scripts/gate2-packet.mjs generate --agent <id> [--task TD-XXX] [--plan <path>]',
+    '    [--round <n>] [--previous-findings <ids>] [--main main]',
+    '    [--tests <text>] [--gate1 <text>] [--risks <text>]',
+    '    [--out-of-scope <text>] [--out <repo-relative .md>] [--json]',
+    '  node scripts/gate2-packet.mjs validate --file <path> [--kind packet|report] [--no-strict] [--json]',
     '',
     '安全：',
-    '  - 不寫入任何檔案（除非明確 --out）；不執行網路呼叫。',
+    '  - 不寫入任何檔案（除非明確 --out；僅允許 repo 內 .md，且拒絕紅線目錄與非派工包覆寫）。',
     '  - 派工包／報告若含密鑰、原始 patch 或外部連結，validate 一律失敗。',
     '  - 未提供測試／Gate 1 內容會標記 PENDING，禁止虛構通過。',
   ].join('\n');
@@ -403,14 +510,7 @@ function main() {
   }
   if (opts.command === 'generate') {
     try {
-      let outPath = null;
-      if (opts.out) {
-        outPath = resolve(process.cwd(), opts.out);
-        const rel = relative(REPO_ROOT, outPath);
-        if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
-          throw fail('BAD_OUT', '--out 必須位於 repo 內（避免任意路徑覆寫）');
-        }
-      }
+      const outPath = opts.out ? resolveSafeOutPath(opts.out) : null;
       const packet = generatePacket(opts);
       if (outPath) {
         writeFileSync(outPath, packet, 'utf8');
@@ -433,9 +533,11 @@ function main() {
     }
     try {
       const source = readFileSync(resolve(process.cwd(), opts.file), 'utf8');
-      const result = validateContent(source, { strict: opts.strict });
+      const result = validateContent(source, { strict: opts.strict, kind: opts.kind });
       if (opts.json) {
-        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+        process.stdout.write(
+          `${JSON.stringify({ ok: result.ok, kind: result.kind, errors: result.errors }, null, 2)}\n`,
+        );
       } else if (result.ok) {
         process.stdout.write(`[gate2-packet] VALID kind=${result.kind}\n`);
       } else {

@@ -38,10 +38,11 @@
 
 ```text
 # Gate 2 Review Packet — TD-XXX
-- task / branch / base_sha / head_sha / reviewed_sha / round / previous_findings
+- task / plan / branch / base_sha / head_sha / reviewed_sha / round / previous_findings
 - owned_paths / out_of_scope
 
 ## Diff Stat
+## Changed Files
 ## Test Evidence
 ## Gate 1 Report
 ## Security Contact Points / Known Risks
@@ -49,7 +50,9 @@
 
 - SHA 需 40 碼小寫十六進位（`--no-strict` 放寬至 7–40 碼，供舊資料相容）。
 - `round > 1` 時 `previous_findings` 不可為 `none`。
-- 任何 `PENDING`、`diff --git`、密鑰特徵、外部連結（非本 repo GitHub PR／Issue／Commit）皆 `exit 1`。
+- 任何 `PENDING`、`diff --git`、密鑰特徵、外部連結（含 protocol-relative `//`、`www.`、`javascript:`／`data:`／`mailto:`、`<a href>`）皆 `exit 1`。
+- 標頭欄位重複、`plan` 缺漏、`round > 1` 缺前次 finding 皆拒絕；`diffStat` 等區塊以 `\\- ` 轉義防止偽造標頭。
+- `--out` 僅允許 repo 內 `.md`，拒絕 `.git/`、`.agent-locks/`、`node_modules/`、`data/`、`backups/`、`dist/`、`build/`、`coverage/`、symlink 逃逸，以及覆寫非派工包既有檔案。
 
 ## 4. 審查報告 schema（§4.1）
 
