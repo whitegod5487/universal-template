@@ -5,6 +5,34 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.3 — 2026-12-14（TD-006 計畫文件 C 級清整 — TD-009）
+
+清整 `TD-006` 計畫書的失效敘述、章節編號與決策條文語氣，並補上可驗證的檢查指令；不改寫任何歷史版本，也不改變核心決策語意（D5 僅收緊並補 finding 追蹤）。
+
+### 變更（Changed）
+
+- [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)：D6 由假設語氣改為「已落實」；清理 `:368`／`:424`／`:445`／`:470` 的死條件句；2.1.G 提示詞編號由 `4.1／4.3／4.4／4.5` 改為實際的 `7.1／7.3／7.4／7.5`；2.5 節改為「新增 §7」並與範本對齊；D1 替代欄改為「無（`03` 已佔用）」；三處「下一編號維持 TD-007」改為「當時為 `TD-012`（TD-007～TD-011 已由 Developer 另立；現況以檔頭為準）」；D5 補上 Gate 3 報告／`DECISIONS.md` 記錄、`SECURITY` 全量重審與 finding ID 追蹤；結案檢查改為可用 `git merge-base --is-ancestor` 驗證。
+
+### 證據註記
+
+- `v0.3.0` 的內容錨點實測為 **5/5**（含 `ADR-005`）；原條目列舉 4/4 屬漏列。依「歷史版本 byte 級凍結」規則，**不修改 `v0.3.0` 任何字元**，僅於本條目補記。
+
+### Gate 2（三份獨立審查，`reviewed_sha = 646f303`）
+
+- Agent 1（安全，重審）：`APPROVE`。
+- Agent 2（衝突與回歸）：`APPROVE`。
+- Agent 3（目標與防漂移）：`APPROVE`。
+- 0 個 A／B 級；C 級殘項 2 項（`:429` 章節殘句、D5 `SECURITY` 條款待 `TD-008` 補齊 SoT）已由 Developer 於 Gate 3 接受並留待後續 TD。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`，`changelogChecked=true`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（11/11）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td009 --main main`：PASS（`SCOPE_OK`，1 檔）。
+- `git diff --check`：PASS（無空白錯誤）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併，並接受上述 C 級殘項。
+
 ## v0.3.2 — 2026-12-14（`preflight-git.mjs` Git ref 白名單與 fail-closed 脫敏 — TD-004 / `SEC-2`）
 
 補齊 Gate 2 Agent 1 於 TD-006 安全審查提出之 `SEC-2`：`inspectPreflight` 的 `main` 與 `claimLease` 的 `branch` 參數在進入任何 Git 操作前，必須通過與 `worktree-manager.mjs` 對齊的 ref 白名單，並以 fail-closed 與脫敏錯誤訊息回報。

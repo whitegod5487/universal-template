@@ -63,21 +63,21 @@
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 - **加註**：（對映 O-01）
 
-### [C] TD-009 — TD-006 文件清整（C 級殘項）
-- **原因**：Gate 2 審查遺留之文件潤飾殘項：
-  1. [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)：第 461 行 D6 死條件句（改「已落實」語氣）、死條件句群（約 :368／:424／:445／:470）、2.1.G 節「4.3–4.5」與 2.5 節「新增第 8 節」之章節編號不一致。
-  2. [`changelog.md`](changelog.md)：v0.3.0 證據列舉 4/4 錨點，未含 `ADR-005`（建議 5/5）。
-  3. `plans/04...:456`：D1 替代欄 `—` 可改「無（03 已佔用）」以提升可讀性。
-  4. 修正 [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md) 第 95／327／442 行「下一編號維持 TD-007」之敘述（現已被 TD-007～TD-011 取代），改為 TD-012 或加註「Developer 另立 TD-007～TD-011」。
-- **擬做方向**：僅文件潤飾，不改變任何決策語意；[`changelog.md`](changelog.md) 僅可新增、不得改寫歷史。
-- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
-- **加註**：（對映 Gate 2-A O-02／O-04）
-
 ---
 
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [C] TD-009 — TD-006 文件清整（C 級殘項）
+- **完成**：2026-12-14（v0.3.3）
+- **原因**：Gate 2 審查遺留之文件潤飾殘項（對映 Gate 2-A O-02／O-04）。
+- **實際內容**：
+  1. 修正 [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md) 的 D6 死條件句、死條件句群（`:368`／`:424`／`:445`／`:470`）、2.1.G 提示詞編號（改為 `7.1／7.3／7.4／7.5`）與 2.5 節章節編號（改為 §7）。
+  2. D1 替代欄改為「無（`03` 已佔用）」；三處「下一編號維持 TD-007」改為「當時為 `TD-012`（現況以檔頭為準）」；D5 補上 Gate 3／`DECISIONS.md` 記錄、`SECURITY` 全量重審與 finding ID 追蹤。
+  3. `v0.3.0` 的 4/4 錨點漏列以 `v0.3.3` 條目補記為 5/5（含 `ADR-005`），未改寫歷史。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 646f303`；0 個 A／B 級；C 級殘項 2 項由 Developer Gate 3 接受。
+- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
 
 ### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
 - **完成**：2026-12-14（v0.3.2）
