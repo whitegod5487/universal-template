@@ -14,7 +14,7 @@
 | `03` | `TD-005` | [`03-td-005-pr-title-convention-plan.md`](03-td-005-pr-title-convention-plan.md) | `feat/td-005-pr-title-convention` | 已完成（已合併至 `main`，`v0.2.1`） |
 | `04` | `TD-006` | [`04-td-006-leader-single-interface-plan.md`](04-td-006-leader-single-interface-plan.md) | `docs/td-006-leader-single-interface` | 已完成（已合併 `126db5e`，`v0.3.0`；post-merge Gate 2 三份 `APPROVE`、Gate 3 追認 `v0.3.6`） |
 | `07` | `TD-007` | [`07-td-007-gate2-packet-plan.md`](07-td-007-gate2-packet-plan.md) | `feat/td-007-gate2-packet-cli` | 已完成（`v0.4.0`；Gate 2 三份 `APPROVE`、`reviewed_sha = 317b829`、Gate 3 批准） |
-| `08` | `TD-014` | [`08-td-014-leader-ui-plan.md`](08-td-014-leader-ui-plan.md) | `feat/td-014-leader-ui`／`feat/td-014-leader-web-ui` | 已完成（`v0.3.9`；TUI `v0.3.7`／`v0.3.8`、Web variant `v0.3.9`；Gate 2 三份 `APPROVE`、`reviewed_sha = e083fd0`、Gate 3 批准並追認 `ADR-007`） |
+| `08` | `TD-014` | [`08-td-014-leader-ui-plan.md`](08-td-014-leader-ui-plan.md) | `feat/td-014-leader-ui`／`feat/td-014-leader-web-ui` | 已廢止（`v0.4.1` 依 `TD-015` 移除模組；原 `v0.3.9` 紀錄保留供稽核） |
 
 ---
 

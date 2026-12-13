@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-015`
+> **下一個可用編號**：`TD-016`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -42,6 +42,17 @@
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
 
+### [B] TD-015 — 移除 `TD-014` 全部模組與文件（反向 PR）
+- **完成**：2026-12-14（v0.4.1）
+- **原因**：Developer 要求移除 `TD-014` 全部內容；因 `main` 受 Branch Protection 保護且 `changelog`／已完成紀錄不可改寫，改以新 TD 反向 PR 執行。
+- **實際內容**：
+  1. 刪除 [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)、[`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs)、[`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs)、[`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs)。
+  2. 新增 [`scripts/redact.mjs`](scripts/redact.mjs)（由原 `leader-ui` 抽出 `redactSecret`），更新 [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs) 與 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 匯入。
+  3. 移除 CI 中 `leader-ui`／`leader-ui-web` 的 `node --check` 與測試；[`README.md`](README.md) 導覽與 Quick Start 同步移除。
+  4. [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md) 標記廢止；`ADR-006`／`ADR-007` 與 `SECURITY.md` 相關段落保留並註記「已於 `v0.4.1` 移除」。
+- **已完成紀錄保留**：`TD-014` 條目與 `changelog` `v0.3.7`～`v0.3.9` 歷史未刪除、未改寫。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
 ### [B] TD-007 — Gate 2 派工包 CLI（`gate2-packet`）與測試
 - **完成**：2026-12-14（v0.4.0）
 - **原因**：Gate 2 Review Packet 僅有文件層規範，無機器強制檢核；需升級為可驗證 CLI 以阻擋缺欄位、虛構證據、密鑰與外部連結。
@@ -64,6 +75,7 @@
 - **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 5dccdf0`；0 個 A／B 級；C/D/E 由 Gate 3 接受。
 - **v0.3.8 polish**：新增 `--prompt-key` 隱藏輸入、REPL shell 指令提示、缺檔錯誤保留 `ENOENT`；32/32 測試；Gate 2 `reviewed_sha = b4f71c2`。
 - **v0.3.9 web variant**：新增 [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs)（僅綁 `127.0.0.1`、一次性 session token、Host/Origin、CSP、64KB body 上限、子程序環境過濾）與 [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) 12 項測試；全套 44/44；Gate 2 三份 `APPROVE`、`reviewed_sha = e083fd0`；Gate 3 批准並追認 `ADR-007` 例外。
+- **v0.4.1 移除**：依 `TD-015` 反向 PR 刪除 TUI／Web UI 全部模組與測試；`redactSecret` 抽至 [`scripts/redact.mjs`](scripts/redact.mjs) 供 `gate2-packet`／`ci-guard` 使用。本條目與歷史版本保留，僅註記已移除。
 - **Plan**：[`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)
 
 ### [B] TD-008 — 審查協議條文加固（R-01～R-04）

@@ -5,6 +5,36 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.4.1 — 2026-12-14（移除 `TD-014` 全部模組與文件 — TD-015）
+
+依 Developer 指示，以反向 PR 移除 `TD-014` 的本機 Leader UI（TUI 與 Web）。`changelog` 歷史與 `To Do List` 完成紀錄依紅線保留，未刪除或改寫。
+
+### 移除（Removed）
+
+- [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)、[`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs)：TUI 與 Web UI 實作。
+- [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs)、[`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs)：對應測試。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 中 `leader-ui`／`leader-ui-web` 的 `node --check` 與測試項目。
+- [`README.md`](README.md) 的 UI 導覽、Quick Start 與 API Key 說明。
+
+### 新增（Added）
+
+- [`scripts/redact.mjs`](scripts/redact.mjs)：由原 `leader-ui.mjs` 抽出的 `redactSecret`／`SECRET_PATTERNS`，供 [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs) 與 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 使用。
+
+### 變更（Changed）
+
+- [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md) 標記「已廢止」；[`plans/00-handoff-index.md`](plans/00-handoff-index.md) `08` 狀態改為已廢止。
+- [`DECISIONS.md`](DECISIONS.md)：`ADR-006`／`ADR-007` 保留，加註「`v0.4.1` 已移除 `TD-014`」。
+- [`SECURITY.md`](SECURITY.md)：原 Leader UI／Web UI 補充段落保留，加註「已於 `v0.4.1` 移除，僅供歷史稽核」。
+- [`To Do List.md`](To%20Do%20List.md)：新增 `TD-015` 完成條目；`TD-014` 條目加註「v0.4.1 移除」。
+- [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs)：`changelog.md` 與 `To Do List.md`（不可改寫之歷史封存檔）豁免死鏈檢核，使已移除模組的歷史連結不再阻擋驗證。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/gate2-packet.test.mjs`：PASS。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS。
+- `git diff --check`：PASS。
+
 ## v0.4.0 — 2026-12-14（Gate 2 派工包 CLI：`gate2-packet` 與 CI 整合 — TD-007）
 
 將 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) §2 的 Review Packet 規範升級為可機器檢核的零依賴 CLI，並接入 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 與 CI。不改寫 Gate 1／2／3，也不產生審查結論。
