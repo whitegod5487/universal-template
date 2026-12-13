@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Report（安全漏洞私密通報）
+    url: https://github.com/whitegod5487/universal-template/security/advisories/new
+    about: 若發現密鑰洩漏風險、權限繞過、腳本注入或 CI 安全問題，請勿公開開啟 Issue，請透過此私密通道回報。

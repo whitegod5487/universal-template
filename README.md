@@ -39,6 +39,10 @@ flowchart TD
 | :--- | :--- |
 | [`AGENTS.md`](AGENTS.md) | Tier 0 常駐路由憲章（`<= 120` 行）：誠實原則、紅線清單、情境觸發路由表與指令速查 |
 | [`SECURITY.md`](SECURITY.md) | 獨立安全政策、七大安全審查清單、紅線檔案清單、嚴重度分級與標準審查報告範本 |
+| [`LICENSE`](LICENSE) | MIT 開源授權條款（`Copyright (c) 2026 whitegod5487`） |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | 社群行為準則（Contributor Covenant v2.1）與違規通報窗口 |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 貢獻指南：分支與 Worktree 隔離、`TD-XXX` PR 標題規範、本機驗證清單與四方 Merge Gate |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | 無障礙使用聲明：純文字與非色盲依賴 CLI 規範、支援環境、已知限制與障礙回報管道 |
 | [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) | Leader 單一互動介面、Cut & Dispatch 契約、Wave 排程、高信噪比彙報、接力協議、Gate 2 自動調度與提示詞範本 |
 | [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) | GitHub Branch Protection、分支命名、Worktree 隔離操作與 PR Merge 流程 |
 | [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) | Gate 1 自審、Gate 2 派工包、三獨立審查 Agent（安全／衝突／目標防漂移）、`BLOCK` 重審與反提示注入指引 |
@@ -54,6 +58,7 @@ flowchart TD
 | [`plans/_template-plan.md`](plans/_template-plan.md) | 單一任務詳細計劃書藍圖（含 `Owned Paths`、`Out-of-Scope`、安全觸點與驗收指令） |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Actions CI 工作流程（最小權限、SHA 釘選、`verify-docs` + `project-checks`） |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | GitHub Pull Request 範本（含範圍驗證、CI 守衛、Gate 1/2/3 核對欄） |
+| [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml) | GitHub Issue 表單範本：缺陷／無障礙障礙回報（含無密鑰／PII 衛生檢核）、[功能提案](.github/ISSUE_TEMPLATE/feature_request.yml)與[通報設定](.github/ISSUE_TEMPLATE/config.yml) |
 | [`.gitignore`](.gitignore) | 本倉庫紅線檔案忽略規則（`.env`、金鑰、資料庫、日誌、`.agent-locks/`、`.worktree-env.json`） |
 | [`.gitignore.template`](.gitignore.template) | 供下游專案複製套用之紅線檔案忽略範本 |
 | [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs) | 零依賴開工前檢查與租約管理（支援任務／分支防撞、`--paths` 範圍重疊檢查與續租） |

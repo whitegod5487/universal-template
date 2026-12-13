@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-013`
+> **下一個可用編號**：`TD-014`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -83,6 +83,15 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [C] TD-013 — GitHub 社群標準檔案齊備、MIT 授權、無障礙聲明與 Public 主幹保護
+- **完成**：2026-12-14（v0.3.1）
+- **原因**：專案改為 Public 公開倉庫後，補齊 GitHub Community Standards 檢查表全部缺失項目、無障礙聲明，並正式啟用 `main` Branch Protection。
+- **實際內容**：
+  1. 設定 GitHub Repository 簡介（Description），並透過 `gh api` 對 `main` 正式啟用 Branch Protection（要求兩項 GitHub Actions 檢查通過、強制 `strict`、禁止 force-push 與刪分支、`enforce_admins=true`、`required_conversation_resolution=true`）。
+  2. 新增 [`LICENSE`](LICENSE)（MIT）、[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)（Contributor Covenant v2.1）、[`CONTRIBUTING.md`](CONTRIBUTING.md)、[`ACCESSIBILITY.md`](ACCESSIBILITY.md) 及 [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/config.yml)（`bug_report.yml`、`feature_request.yml`、`config.yml`）。
+  3. 同步更新 [`README.md`](README.md) 檔案導覽、[`docs/agent-notes/worktree-and-platform.md`](docs/agent-notes/worktree-and-platform.md)（`NOTE-003`）與 [`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md)。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
 - **完成**：2026-12-13（v0.3.0，待 Gate 2／Gate 3 批准）

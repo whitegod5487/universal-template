@@ -1,7 +1,7 @@
 # Worktree、跨平台與 GitHub 環境實務記憶
 
 > **Scope Paths**: `scripts/preflight-git.mjs`, `scripts/worktree-manager.mjs`, `docs/GITHUB_WORKFLOW.md`
-> **Last Verified**: 2026-12-13
+> **Last Verified**: 2026-12-14
 > **Capacity**: Max 10 entries / 150 lines
 
 ---
@@ -26,11 +26,11 @@
 
 ---
 
-### [NOTE-003] 新建倉庫本機 Git 身份與 GitHub Private Free 方案 Branch Protection API 限制
+### [NOTE-003] 新建倉庫本機 Git 身份與 GitHub Branch Protection（Private Free vs Public）
 
 - **現象／陷阱**：在未設定全域 `git config --global user.name/email` 的環境中，`git commit` 會失敗；另外對 GitHub 個人 Free 方案建立的 **Private** 倉庫呼叫 `PUT /repos/.../branches/main/protection` 會回傳 `HTTP 403`（`Upgrade to GitHub Pro or make this repository public to enable this feature`）。
-- **根因**：本機環境未預設全域 Git 使用者資訊；GitHub 帳號方案限制私人倉庫無法透過 API 啟用 Branch Protection。
+- **根因**：本機環境未預設全域 Git 使用者資訊；GitHub 個人 Free 方案僅支援對 **Public** 倉庫啟用 Branch Protection API（或須升級為 Pro／Team）。
 - **標準解法**：
   1. 僅於目標倉庫執行本機設定（`git config --local user.name` / `user.email`），不擅自修改使用者 `--global` 設定。
-  2. 若為私人倉庫且無 Pro 方案，於記錄 `403` 實測限制後，改以嚴格遵守本機 `AGENTS.md`、CI 檢查與 PR 流程作為防線（若升級 Pro 或改為 Public 倉庫再執行 `docs/GITHUB_WORKFLOW.md` 之 `gh api` 保護指令）。
-- **晉升／淘汰條件**：當倉庫轉為 Public 或升級為 GitHub Pro／Team 並成功啟用遠端 Branch Protection 後，更新或移除對應條目。
+  2. 若下游為 Private Free 倉庫，改以本機 `AGENTS.md`、CI 檢查與 PR 流程作為防線；`universal-template` 本倉庫現已改為 **Public**，並已透過 `gh api` 成功對 `main` 啟用 Branch Protection（要求 `Governance, Anti-Rot & Security Guard` 與 `Downstream Project Build & Test Checks` 兩項檢查通過、強制 `strict` 最新分支、禁止 force-push 與刪分支、`enforce_admins=true`、`required_conversation_resolution=true`）。
+- **晉升／淘汰條件**：當下游使用者僅於 Public／Pro 環境部署、不再需要 Private Free 提醒時可簡化此條目。

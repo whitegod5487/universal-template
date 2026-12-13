@@ -1,0 +1,47 @@
+name: Feature Request（功能／治理強化建議）
+description: 提出新功能、工作流優化、CI 守衛規則或文件改進提案
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        歡迎提出治理機制強化建議！請明確界定需求動機、範圍與 Non-Goals，協助團隊維持架構純淨。
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 建議優先級（A → E）
+      description: 參考 To Do List.md 分級標準。
+      options:
+        - "[A] 關鍵性、牽涉安全或資料完整"
+        - "[B] 極為關鍵的核心功能與測試覆蓋"
+        - "[C] 一般功能與日常操作優化"
+        - "[D] 細微功能與體驗微調"
+        - "[E] 代碼／文件細微整理"
+      default: 2
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 需求背景與想解決的問題（Problem Statement）
+      description: 說明現行流程缺少什麼保護或為何需要此強化。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 擬議方案與影響範圍（Proposed Solution & Scope）
+      description: 列出預估需新增或修改的檔案（例如 scripts/、docs/、tests/），以及明確的 Out-of-Scope。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 驗收標準（Acceptance Criteria）
+      description: 完成此需求後應可通過哪些實測指令或自動化測試？
+      placeholder: |
+        - [ ] node scripts/verify-docs.mjs --max-stale-days 90 --strict 通過
+        - [ ] 新增對應 node --test 整合測試
+    validations:
+      required: true

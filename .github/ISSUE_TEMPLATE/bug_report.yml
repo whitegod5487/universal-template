@@ -1,0 +1,48 @@
+name: Bug Report（缺陷回報）
+description: 回報治理腳本、文件驗證、CI 工作流程或跨平台環境中的可重現問題（含無障礙障礙）
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝回報問題！請填寫以下資訊協助快速定位根因。若涉及安全漏洞，請改用 Repository Security Advisories 私密通報。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 問題摘要（Summary）
+      description: 簡述發生的異常行為與影響範圍（例如 verify-docs、worktree-manager、ci-guard 或無障礙問題）。
+      placeholder: 例如：在 Windows PowerShell 5.1 執行 verify-docs.mjs 時...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 重現步驟與實際輸出（Steps to Reproduce & Actual Output）
+      description: 請附上實際執行的指令與完整錯誤輸出（切勿貼入任何密鑰、Token 或個人資訊）。
+      placeholder: |
+        1. 執行指令：node scripts/...
+        2. 實際輸出：...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期行為（Expected Behavior）
+      description: 說明依文件或規格應有的正確行為。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 執行環境（OS / Node.js / Git 版本）
+      placeholder: 例如：Windows 11 / PowerShell 5.1 / Node v24.x / Git 2.47
+    validations:
+      required: true
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: 資料衛生確認（Data Hygiene）
+      options:
+        - label: 我已確認回報內容不含 `.env`、金鑰、Token 或個人敏感資料（PII）
+          required: true
