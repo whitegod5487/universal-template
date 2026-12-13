@@ -79,6 +79,7 @@ flowchart TD
 node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
 node scripts/leader-ui.mjs --help
+node scripts/leader-ui.mjs --prompt-key
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs
@@ -90,3 +91,5 @@ node --check tests/leader-ui.test.mjs
 node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```
+
+> Leader UI 的 API Key 為可選（MVP 不連網）。若要輸入，建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。

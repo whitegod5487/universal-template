@@ -10,7 +10,7 @@
 
 1. 提供 Developer 的本機輸入介面：自然語言需求、`/status`、`/help`、`/quit`。
 2. 提供 Leader 的固定輸出：里程碑摘要六欄位（狀態／任務／決策／風險／Gate 2-3／下一步）。
-3. API Key 僅接受環境變數或 `--key-stdin`；禁止命令列參數、禁止落檔、輸出全程脫敏。
+3. API Key 僅接受環境變數、`--prompt-key`（TTY 隱藏輸入）或 `--key-stdin`；禁止命令列參數、禁止落檔、輸出全程脫敏。
 4. 維持零第三方依賴、不開 TCP 埠、不常駐、預設不連網。
 
 ### 1.2 非目標
@@ -58,13 +58,14 @@
 | `--dry-run <action>` | 印出 `worktree-manager` 命令，不執行 | 無 |
 | `--key-env <NAME>` | 指定 API Key 環境變數名稱（`A-Z0-9_`） | 無 |
 | `--key-stdin` | 從 stdin 讀取一行 Key | 無 |
+| `--prompt-key` | 啟動時以隱藏輸入讀取 Key（需 TTY；不與 `--status`／`--report`／`--dry-run`／`--key-stdin`／`--input -` 併用） | 無 |
 | `--api-key` | 拒絕（exit 2） | 無 |
 
 ## 5. 驗收準則
 
 1. `--help` 顯示用法與 API Key 安全提醒。
 2. `--api-key <value>` exit 2，且 stdout／stderr 不含該值。
-3. `LEADER_UI_API_KEY` 或 `--key-stdin` 可用；`--key-env` 名稱非法時拒絕。
+3. `LEADER_UI_API_KEY`、`--prompt-key`（TTY 隱藏輸入）或 `--key-stdin` 可用；`--key-env` 名稱非法時拒絕；`--prompt-key` 非 TTY 時 exit 2。
 4. 輸出中的 Key 與常見 Token 特徵一律 `[REDACTED]`。
 5. `--report` 缺欄位／含 `diff --git`／超長行時 exit 1。
 6. `--dry-run` 只印命令，不建立租約。
@@ -79,7 +80,7 @@
 
 ## 7. 已知限制
 
-- 不支援隱藏 TTY 輸入；Key 請用環境變數或 `--key-stdin`。
+- 支援 `--prompt-key` 隱藏 TTY 輸入；亦可用環境變數或 `--key-stdin`（後者請注意 cmd.exe 回顯）。
 - 無持久化 Key；每次啟動重新注入。
 - 無外部 LLM 呼叫；Leader 輸出為規則式模板，待未來 TD 擴充。
 - 終端 scrollback 無法清除，文件已提醒。
