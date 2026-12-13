@@ -56,6 +56,7 @@
   2. API Key 僅接受 `LEADER_UI_API_KEY`／`--key-env`／`--key-stdin`；`--api-key`（含藏在其他選項值後）一律 exit 2；`redactSecret`／`SafeWriter` 覆蓋所有輸出；不落檔、不連網、不開埠。
   3. [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) 27/27 測試；[`SECURITY.md`](SECURITY.md) 補密鑰政策；[`DECISIONS.md`](DECISIONS.md) 新增 `ADR-006`；README／CI 同步。
 - **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 5dccdf0`；0 個 A／B 級；C/D/E 由 Gate 3 接受。
+- **v0.3.8 polish**：新增 `--prompt-key` 隱藏輸入、REPL shell 指令提示、缺檔錯誤保留 `ENOENT`；32/32 測試；Gate 2 `reviewed_sha = b4f71c2`。
 - **Plan**：[`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)
 
 ### [B] TD-008 — 審查協議條文加固（R-01～R-04）
