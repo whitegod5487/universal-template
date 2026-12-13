@@ -5,6 +5,25 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.2.2 — 2026-12-14（`worktree-manager` 清理主工作區防護路徑大小寫正規化 — TD-003 / `SEC-1`）
+
+完成 `SEC-1` 安全加固項目，統一 `scripts/worktree-manager.mjs` 清理防護之跨平台路徑大小寫比對邏輯並補齊自動化測試。
+
+### 變更（Changed）
+
+- [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs)：匯出 `pathKey(p, platform)`，並將 `cleanupManagedWorktree` 之 `primaryRoot` 防護與 `worktrees` 比對全面改用 `pathKey()` 正規化。
+- [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)、[`To Do List.md`](To%20Do%20List.md)：新增 Windows 磁碟機代號大小寫差異拒刪主工作區測試並將 `TD-003` 歸檔至已完成項目最前。
+
+### 安全（Security）
+
+- 強化 Windows 環境下 `cleanupManagedWorktree` 的主工作區防誤刪早期防護邊界（`SEC-1` 結案）。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：通過（`[docs] DOCS_VERIFY_OK (v0.2.2)`）。
+- `node scripts/ci-guard.mjs --base origin/main --pr-title "TD-003: Normalize Windows path casing in worktree cleanup primary-root guard (SEC-1)"`：通過（`CI_GUARD_OK`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：10 項測試全數通過。
+
 ## v0.2.1 — 2026-12-13（Pull Request `TD-XXX` 標題命名規範與 CI 自動檢核 — TD-005）
 
 導入 Pull Request 標題強制以 `TD-XXX` 命名之規範與 CI 自動化檢核，讓所有 PR 標題與待辦編號保持可追溯的一致關聯。

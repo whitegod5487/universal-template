@@ -485,6 +485,11 @@ export function getOrchestrationStatus(options = {}) {
   };
 }
 
+export function pathKey(p, platform = process.platform) {
+  const resolved = resolve(p);
+  return platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
 export function cleanupManagedWorktree(options = {}) {
   const safeId = validateAgentId(options.agentId);
   const force = Boolean(options.force);
@@ -497,11 +502,11 @@ export function cleanupManagedWorktree(options = {}) {
   }
 
   const targetWt = lease.worktreePath ? resolve(lease.worktreePath) : '';
-  if (!targetWt || targetWt === primaryRoot) {
+  if (!targetWt || pathKey(targetWt) === pathKey(primaryRoot)) {
     throw new Error(`拒絕清理主工作區，僅可清理獨立 Worktree：${targetWt}`);
   }
 
-  const trackedWt = worktrees.find((w) => resolve(w.path) === targetWt);
+  const trackedWt = worktrees.find((w) => pathKey(w.path) === pathKey(targetWt));
   if (trackedWt && existsSync(targetWt)) {
     const dirtyOut = runGit(['status', '--porcelain'], targetWt);
     if (dirtyOut && !force) {
@@ -550,11 +555,6 @@ export function cleanupManagedWorktree(options = {}) {
     branchDeleted,
     leaseReleased: leaseRes.removed,
   };
-}
-
-function pathKey(p) {
-  const resolved = resolve(p);
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 export function gcStaleLeases(options = {}) {
