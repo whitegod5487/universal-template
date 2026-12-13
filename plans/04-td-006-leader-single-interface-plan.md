@@ -2,7 +2,7 @@
 
 > **對應待辦**：[`To Do List.md`](../To%20Do%20List.md) — **`TD-006`**（優先級：`B`）
 > **目標分支**：`docs/td-006-leader-single-interface`（基於 `origin/main`；已建立獨立 Worktree `../universal-template-wt-docs-td-006-leader-single-interface`）
-> **計畫序號**：`04`（`03` 已由進行中的 TD-005 使用；詳見第 9 節待裁決事項）
+> **計畫序號**：`04`（`03` 為 TD-005 計畫檔，已於 `v0.2.1` 合併；詳見第 9 節待裁決事項）
 > **接手前必讀**：[`AGENTS.md`](../AGENTS.md)、[`docs/agent-notes/PROJECT_CONTEXT.md`](../docs/agent-notes/PROJECT_CONTEXT.md)、[`SECURITY.md`](../SECURITY.md)、[`docs/GITHUB_WORKFLOW.md`](../docs/GITHUB_WORKFLOW.md)、[`docs/MULTI_AGENT_ORCHESTRATION.md`](../docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](../docs/REVIEW_AGENTS.md) 與 [`changelog.md`](../changelog.md) 最新條目。
 > **紅線提醒**：
 > - 嚴禁直接於 `main` 修改或提交；本計畫僅可在獨立 Worktree／任務分支執行。
@@ -364,7 +364,7 @@ Relay Request：
 ## 5. 邊界條件與衝突風險（Edge Cases & Conflict Surface — Agent 2 必查）
 
 - **TD-005 並發衝突**：TD-005 已於 `v0.2.1`（`1c706c9`）合併；本任務仍不得修改其專屬檔案（`.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs`）。TD-006 係於 ff 同步至 `1c706c9` 後落檔，無並發檔案衝突；Wave 順序如下：
-  - 建議 TD-005 先合併（`v0.2.1`），TD-006 再 rebase `origin/main` 後以 `v0.3.0` 收斂。
+  - TD-005 已先合併（`v0.2.1`）；TD-006 以 `v0.3.0` 收斂（分支已基於 `1c706c9`，無需 rebase）。
   - 若 TD-006 先合併，TD-005 必須改為 `v0.3.1`，並重新編號其計畫（若仍為 `03`）。
 - **計畫序號碰撞**：TD-005 已使用 `plans/03-td-005-...`；本計畫改用 `plans/04-td-006-...`。Agent 2 必須確認 `plans/` 無兩個 `03-*` 或重複序號。
 - **共用檔案衝突**：`plans/00-handoff-index.md` 是表格插入、`changelog.md` 是頂部插入、`To Do List.md` 是跨區塊移動；三者皆可能產生文字衝突。Leader 應在 TD-005 合併後再讓 TD-006 收斂，並以 `git merge-tree` 預檢。
@@ -453,7 +453,7 @@ findstr /C:"ADR-005" DECISIONS.md
 
 | # | 決策點 | 建議方案 | 替代方案／影響 |
 | :---: | :--- | :--- | :--- |
-| D1 | 計畫序號用 `03` 還是 `04`？ | 使用 `04`，因 `03` 已由進行中的 TD-005 使用；避免 `plans/03-*` 碰撞。 | 若 Developer 確認 TD-005 計畫不落地，可改回 `03`；需同步更名與更新所有連結。 |
+| D1 | 計畫序號用 `03` 還是 `04`？ | 使用 `04`，因 `03` 為 TD-005 計畫檔（已於 `v0.2.1` 合併），避免重複序號。 | — |
 | D2 | 是否新增 CLI（例如 `gate2-packet`）來產生派工包？ | **本計畫 docs-only**；先以標準模板＋`status --json`＋既有 `verify-scope` 落地。 | 若需機器強制，另立 TD-007，修改 `scripts/worktree-manager.mjs`、新增測試檔並更新 `.github/workflows/ci.yml`；會與 TD-005 產生路徑重疊，需排 Wave。 |
 | D3 | 「自動喚起三個審查 Agent」是否要由腳本直接 spawn？ | 否；定義為「Leader／Dispatcher 依標準派工包自動調度」，由 Agent 平台建立三個全新上下文。 | 若坚持腳本 spawn，需引入 Agent Runtime／網路服務，違反零依賴與非守護程序不變量，必須先立 ADR。 |
 | D4 | Agent-to-Agent 接力由誰建立子租約？ | 只有 Leader 可建立；Worker 只能提出 `Relay Request`。 | 若允許 Worker 自行建立，會增加權限擴散與範圍重疊風險，不建議。 |

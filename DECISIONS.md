@@ -35,8 +35,8 @@
 | D3 | 是否由腳本直接 spawn 三個審查 Agent | 否；定義為 Leader／Dispatcher 依標準派工包自動調度，由 Agent 平台建立三個全新上下文。 |
 | D4 | Agent-to-Agent 接力由誰建立子租約 | 只有 Leader 可建立；Worker 僅能提出 `Relay Request`。 |
 | D5 | Gate 2 `BLOCK` 重審範圍與上限 | `BLOCK` 後三位審查員對最終狀態全部重審，最多三次；縮減重審僅限 Developer 書面批准且已留存工件。 |
-| D6 | 版本與合併順序 | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`；若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號。 |
-| D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 PR 範本 | 本任務不動，避免與 TD-005 衝突；待 TD-005 合併後由 Leader 決定是否另開 docs 任務。 |
+| D6 | 版本與合併順序 | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`；若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號（已落實：TD-005 於 `1c706c9`／`v0.2.1` 先合併）。 |
+| D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 PR 範本 | TD-005 已合併，Leader 可另開 docs 任務處理（維持本任務不改 `docs/GITHUB_WORKFLOW.md`）。 |
 | D8 | 是否新增 `docs/agent-notes/leader-orchestration.md` | 不新增；Tier 1 手冊為單一真相，避免重複與記憶漂移。 |
 
 > 上述決策已同步至 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`AGENTS.md`](AGENTS.md) 與 [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)。
