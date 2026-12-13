@@ -57,6 +57,7 @@
   3. [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) 27/27 測試；[`SECURITY.md`](SECURITY.md) 補密鑰政策；[`DECISIONS.md`](DECISIONS.md) 新增 `ADR-006`；README／CI 同步。
 - **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 5dccdf0`；0 個 A／B 級；C/D/E 由 Gate 3 接受。
 - **v0.3.8 polish**：新增 `--prompt-key` 隱藏輸入、REPL shell 指令提示、缺檔錯誤保留 `ENOENT`；32/32 測試；Gate 2 `reviewed_sha = b4f71c2`。
+- **v0.3.9 web variant**：新增 [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs)（僅綁 `127.0.0.1`、一次性 session token、Host/Origin、CSP、64KB body 上限、子程序環境過濾）與 [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) 12 項測試；全套 44/44；Gate 2 三份 `APPROVE`、`reviewed_sha = e083fd0`；Gate 3 批准並追認 `ADR-007` 例外。
 - **Plan**：[`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)
 
 ### [B] TD-008 — 審查協議條文加固（R-01～R-04）

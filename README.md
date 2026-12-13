@@ -67,9 +67,11 @@ flowchart TD
 | [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛 |
 | [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) | 零依賴全庫文檔防腐化驗證器（行數預算、防漂移結構、死鏈、導覽同步、記憶新鮮度） |
 | [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs) | 零依賴本機 Leader TUI：Developer 輸入、Leader 模板輸出、session-only API Key 與輸出脫敏（不連網、不開埠） |
+| [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs) | 零依賴本機 Leader Web UI：僅綁 `127.0.0.1`、一次性 session token、CSP、Developer 輸入／Leader 輸出／可選 API Key（不落檔、不連外） |
 | [`tests/baseline.test.mjs`](tests/baseline.test.mjs) | 零依賴基線驗證與零殘留佔位符測試 |
 | [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) | 零依賴治理腳本與多 Worktree 編排整合測試套件 |
 | [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) | Leader UI 單元與 CLI 測試（密鑰不洩漏、報告驗證、dry-run 無副作用） |
+| [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) | Leader Web UI 測試（token 閘門、Host/Origin、CSP、Key 脫敏、body 上限、靜態資源） |
 
 ---
 
@@ -80,16 +82,22 @@ node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
 node scripts/leader-ui.mjs --help
 node scripts/leader-ui.mjs --prompt-key
+node scripts/leader-ui-web.mjs --open
+node scripts/leader-ui-web.mjs --port 4317
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
 node --check scripts/leader-ui.mjs
+node --check scripts/leader-ui-web.mjs
 node --check tests/baseline.test.mjs
 node --check tests/governance-scripts.test.mjs
 node --check tests/leader-ui.test.mjs
-node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs
+node --check tests/leader-ui-web.test.mjs
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```
 
-> Leader UI 的 API Key 為可選（MVP 不連網）。若要輸入，建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。
+> Leader UI 的 API Key 為可選（MVP 不連網）。TUI 建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。
+>
+> Web UI（`node scripts/leader-ui-web.mjs`）僅綁 `127.0.0.1`，啟動時會印出含**一次性 session token** 的 URL；該 URL 等同授權憑證，請勿分享或貼入任何紀錄，重啟即自動輪替。Web UI 的 Key 只隨單次請求送到本機伺服器作輸出脫敏，不落檔、不寫日誌；`--open`（Windows `cmd /c start`）尚未納入自動測試，請以人工確認開窗結果。
