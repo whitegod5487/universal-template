@@ -9,7 +9,8 @@
 | 序號 | 對應待辦 | 計劃檔案 | 目標分支 | 狀態 |
 | :--- | :--- | :--- | :--- | :--- |
 | `00` | — | [`_template-plan.md`](_template-plan.md) | — | 範本藍圖 |
-| `01` | `TD-001` | [`01-td-001-project-init-plan.md`](01-td-001-project-init-plan.md) | `chore/td-001-init` | 已完成（待 Merge Gate） |
+| `01` | `TD-001` | [`01-td-001-project-init-plan.md`](01-td-001-project-init-plan.md) | `chore/td-001-init` | 已完成（已合併至 `main`） |
+| `02` | `TD-002` | [`02-td-002-harness-governance-v2-plan.md`](02-td-002-harness-governance-v2-plan.md) | `feat/td-002-harness-governance-v2` | 已完成（待 Merge Gate） |
 
 ---
 

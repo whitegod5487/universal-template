@@ -68,10 +68,10 @@ function createTempGovernanceRepo(rootDir) {
   );
 }
 
-test('verifyDocs passes on universal-template worktree with v0.1.1', () => {
+test('verifyDocs passes on universal-template repository with valid SemVer changelog', () => {
   const result = verifyDocs({ repoRoot: REPO_ROOT });
   assert.equal(result.ok, true, `Expected verifyDocs ok, got errors: ${result.errors.join('; ')}`);
-  assert.equal(result.changelogVersion, 'v0.1.1');
+  assert.match(result.changelogVersion ?? '', /^v\d+\.\d+\.\d+$/);
   assert.deepEqual(result.errors, []);
 });
 

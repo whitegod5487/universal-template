@@ -1,0 +1,272 @@
+/**
+ * CI 安全紅線、高風險密鑰特徵與 changelog 歷史不可變守衛（零依賴）
+ *
+ * 用法：
+ *   node scripts/ci-guard.mjs [--root <repoRoot>] [--base <git-ref>] [--json]
+ *
+ * 檢查項目：
+ *  1) 已追蹤／暫存紅線檔案攔截（.env、*.key、*.pem、*.db*、*.log、.agent-locks/、.worktree-env.json 等）。
+ *  2) 高風險密鑰特徵掃描（私鑰 PEM 區塊、GitHub PAT、AWS Access Key、Slack Token 等）。
+ *  3) 若指定 --base <git-ref>：驗證 changelog.md 自基準版首個版本標題起之歷史段落一字未改。
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_REPO_ROOT = resolve(HERE, '..');
+const SAFE_REF_RE = /^[a-zA-Z0-9._/-]+$/;
+const MAX_SCAN_BYTES = 512 * 1024;
+
+const REDLINE_PATH_RULES = [
+  {
+    label: '環境變數檔 (.env)',
+    test: (p) => /(^|\/)\.env(\.|$)/i.test(p) && !/(^|\/)\.env\.example$/i.test(p),
+  },
+  {
+    label: '私鑰或憑證檔',
+    test: (p) =>
+      /\.(key|pem|crt|csr|p12|pfx)$/i.test(p) ||
+      /(^|\/)(id_rsa|id_ed25519)(\.|$)/i.test(p),
+  },
+  {
+    label: '資料庫或運行期資料檔',
+    test: (p) =>
+      /\.(db|db-journal|db-wal|db-shm|sqlite|sqlite3)$/i.test(p) ||
+      /(^|\/)(data|backups)\//i.test(p),
+  },
+  {
+    label: '日誌或建置／相依產物',
+    test: (p) =>
+      /\.log$/i.test(p) || /(^|\/)(node_modules|dist|build|coverage)\//i.test(p),
+  },
+  {
+    label: 'Agent 並發鎖或 Worktree 環境檔',
+    test: (p) =>
+      /(^|\/)\.agent-locks\//i.test(p) ||
+      /(^|\/)\.worktree-env\.json$/i.test(p) ||
+      /(^|\/)\$null$/i.test(p),
+  },
+];
+
+const SECRET_PATTERNS = [
+  {
+    name: 'Private Key PEM Block',
+    regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\s]{16,}/,
+  },
+  {
+    name: 'GitHub Token',
+    regex: /\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})\b/,
+  },
+  {
+    name: 'AWS Access Key ID',
+    regex: /\bAKIA[0-9A-Z]{16}\b/,
+  },
+  {
+    name: 'Slack Token',
+    regex: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/,
+  },
+];
+
+function runGitRaw(args, cwd) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: false,
+  });
+}
+
+function listTrackedFiles(repoRoot) {
+  const raw = runGitRaw(['ls-files', '-z'], repoRoot);
+  return raw
+    .split('\0')
+    .filter(Boolean)
+    .map((p) => p.replace(/\\/g, '/'));
+}
+
+export function checkTrackedRedlineFiles(trackedFiles) {
+  const violations = [];
+  for (const relPath of trackedFiles) {
+    for (const rule of REDLINE_PATH_RULES) {
+      if (rule.test(relPath)) {
+        violations.push({ file: relPath, rule: rule.label });
+        break;
+      }
+    }
+  }
+  return violations;
+}
+
+export function scanTrackedSecrets(repoRoot, trackedFiles) {
+  const findings = [];
+  for (const relPath of trackedFiles) {
+    const absPath = resolve(repoRoot, relPath);
+    if (!existsSync(absPath)) continue;
+    let buf;
+    try {
+      buf = readFileSync(absPath);
+    } catch {
+      continue;
+    }
+    if (buf.length > MAX_SCAN_BYTES || buf.includes(0)) continue;
+    const text = buf.toString('utf8');
+    const lines = text.split(/\r?\n/);
+
+    for (const pattern of SECRET_PATTERNS) {
+      if (pattern.name === 'Private Key PEM Block') {
+        if (pattern.regex.test(text)) {
+          findings.push({ file: relPath, line: 1, pattern: pattern.name });
+        }
+        continue;
+      }
+      for (let i = 0; i < lines.length; i += 1) {
+        if (pattern.regex.test(lines[i] || '')) {
+          findings.push({ file: relPath, line: i + 1, pattern: pattern.name });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+function normalizeEol(text) {
+  return text.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+}
+
+function extractHistoricalBlock(markdown) {
+  const norm = normalizeEol(markdown);
+  const match = norm.match(/^##\s+(?:v\d+\.\d+\.\d+|Alpha\s*\d+\.\d+\.\d+)\b/m);
+  if (!match || match.index === undefined) return null;
+  return norm.slice(match.index);
+}
+
+export function checkChangelogImmutability(repoRoot, baseRef) {
+  if (!baseRef) {
+    return { checked: false, ok: true, errors: [] };
+  }
+  if (!SAFE_REF_RE.test(baseRef) || baseRef.startsWith('-') || baseRef.includes('..')) {
+    return {
+      checked: true,
+      ok: false,
+      errors: [`無效的比對基準 Git 參照：${String(baseRef)}`],
+    };
+  }
+
+  let baseChangelog;
+  try {
+    baseChangelog = runGitRaw(['show', `${baseRef}:changelog.md`], repoRoot);
+  } catch {
+    return {
+      checked: false,
+      ok: true,
+      errors: [],
+      note: `基準 ${baseRef} 尚無 changelog.md，略過歷史比對`,
+    };
+  }
+
+  const changelogPath = resolve(repoRoot, 'changelog.md');
+  if (!existsSync(changelogPath)) {
+    return { checked: true, ok: false, errors: ['changelog.md 遺失'] };
+  }
+
+  const baseHistory = extractHistoricalBlock(baseChangelog);
+  if (!baseHistory) {
+    return { checked: true, ok: true, errors: [] };
+  }
+
+  const currentNorm = normalizeEol(readFileSync(changelogPath, 'utf8'));
+  if (!currentNorm.endsWith(baseHistory)) {
+    return {
+      checked: true,
+      ok: false,
+      errors: [
+        `changelog.md 違反歷史不可變原則：基準 ${baseRef} 既有版本條目遭到修改或移除（僅允許於最頂部新增版本）`,
+      ],
+    };
+  }
+
+  return { checked: true, ok: true, errors: [] };
+}
+
+export function runCiGuard(options = {}) {
+  const repoRoot = resolve(options.repoRoot ?? DEFAULT_REPO_ROOT);
+  const errors = [];
+
+  let trackedFiles;
+  try {
+    trackedFiles = listTrackedFiles(repoRoot);
+  } catch (err) {
+    return {
+      ok: false,
+      repoRoot,
+      trackedFilesCount: 0,
+      redlineViolations: [],
+      secretFindings: [],
+      changelogCheck: { checked: false, ok: false, errors: [] },
+      errors: [`無法讀取 git ls-files：${err instanceof Error ? err.message : String(err)}`],
+    };
+  }
+
+  const redlineViolations = checkTrackedRedlineFiles(trackedFiles);
+  for (const v of redlineViolations) {
+    errors.push(`偵測到已追蹤紅線檔案 [${v.rule}]：${v.file}`);
+  }
+
+  const secretFindings = scanTrackedSecrets(repoRoot, trackedFiles);
+  for (const f of secretFindings) {
+    errors.push(`偵測到疑似高風險密鑰 (${f.pattern})：${f.file}:${f.line}`);
+  }
+
+  const changelogCheck = checkChangelogImmutability(repoRoot, options.baseRef || null);
+  if (!changelogCheck.ok) {
+    errors.push(...changelogCheck.errors);
+  }
+
+  return {
+    ok: errors.length === 0,
+    repoRoot,
+    trackedFilesCount: trackedFiles.length,
+    redlineViolations,
+    secretFindings,
+    changelogCheck,
+    errors,
+  };
+}
+
+function parseArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--json') opts.json = true;
+    else if (arg === '--root' && argv[i + 1]) {
+      opts.repoRoot = argv[i + 1];
+      i += 1;
+    } else if (arg === '--base' && argv[i + 1]) {
+      opts.baseRef = argv[i + 1];
+      i += 1;
+    }
+  }
+  return opts;
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+if (isMain) {
+  const opts = parseArgs(process.argv.slice(2));
+  const result = runCiGuard(opts);
+  if (opts.json) {
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(result.ok ? 0 : 1);
+  }
+  if (result.ok) {
+    console.log(
+      `[ci-guard] CI_GUARD_OK trackedFiles=${result.trackedFilesCount} changelogChecked=${result.changelogCheck.checked}`,
+    );
+    process.exit(0);
+  }
+  for (const err of result.errors) {
+    console.error(`[ci-guard] ERROR: ${err}`);
+  }
+  process.exit(1);
+}

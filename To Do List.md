@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-002`
+> **下一個可用編號**：`TD-003`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -29,6 +29,16 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [B] TD-002 — 升級六大 Harness 治理機制（多 Worktree 並行、Leader 多 Agent 編排、AGENTS.md 漸進式披露、防漂移專案記憶、CI 流程、文檔防腐化）與標準書面繁體中文統一
+- **完成**：2026-12-13（v0.2.0）
+- **原因**：建立完整多 Worktree 並行協調、Leader-Worker 主從編排控制、三層漸進式披露、60 秒冷啟動與防功能漂移專案記憶、最小權限 CI 守衛與自動化文檔防腐檢查。
+- **實際內容**：
+  1. 升級 [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs) 並新增 [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs)（`create`/`brief`/`checkpoint`/`verify-scope`/`status`/`heartbeat`/`cleanup`/`gc`、Slot/Port 隔離與 `N×N` `git merge-tree` 衝突矩陣）及 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)。
+  2. 將 [`AGENTS.md`](AGENTS.md) 重構為 `<= 120` 行 Tier 0 路由憲章，單一真相化各階段手冊並同步更新 [`README.md`](README.md)、[`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`plans/_template-plan.md`](plans/_template-plan.md) 與 [`DECISIONS.md`](DECISIONS.md)。
+  3. 建立 [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)（`<= 100` 行 Non-Goals 與 Core Invariants）、[`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md) 與實務筆記 [`docs/agent-notes/worktree-and-platform.md`](docs/agent-notes/worktree-and-platform.md)。
+  4. 新增 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs)、[`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)、[`docs/DOC_GOVERNANCE.md`](docs/DOC_GOVERNANCE.md)，升級 [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) 並新增 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)。
+- **Plan**：[`plans/02-td-002-harness-governance-v2-plan.md`](plans/02-td-002-harness-governance-v2-plan.md)
 
 ### [A] TD-001 — 專案初始化、佔位符落地、GitHub Branch Protection 指南與安全測試基線設定
 - **完成**：2026-12-13（v0.1.1）

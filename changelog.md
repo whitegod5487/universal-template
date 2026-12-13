@@ -5,6 +5,34 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.2.0 — 2026-12-13（六大 Harness 治理機制升級 — TD-002）
+
+全面升級 `universal-template` 多 Agent 協作與防漂移架構，落地多 Worktree 並行與資源隔離、Leader-Worker 主從編排控制、[`AGENTS.md`](AGENTS.md) 漸進式披露、防漂移專案記憶、CI 安全守衛與自動化文檔防腐機制。
+
+### 新增（Added）
+
+- [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs)、[`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)：新增 8 大並行編排子指令（`create`/`brief`/`checkpoint`/`verify-scope`/`status`/`heartbeat`/`cleanup`/`gc`）、Slot/Port 隔離（`.worktree-env.json`）、`ownedPaths` 範圍硬檢查與 `N×N` `git merge-tree` 交叉衝突矩陣。
+- [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)、[`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md)、[`docs/agent-notes/_template-note.md`](docs/agent-notes/_template-note.md)、[`docs/agent-notes/worktree-and-platform.md`](docs/agent-notes/worktree-and-platform.md)：建立 60 秒冷啟動與防漂移專案記憶架構（鎖定 Non-Goals、Core Invariants、`Scope Paths` 與 `Last Verified`）。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs)、[`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)、[`docs/DOC_GOVERNANCE.md`](docs/DOC_GOVERNANCE.md)：新增最小權限＋40 字元 SHA 釘選之 CI 自動化流程、紅線追蹤／密鑰特徵／`changelog.md` 歷史不可變守衛與文檔防腐手冊。
+- [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)：新增涵蓋並發衝突、Worktree 編排、防漂移記憶、文檔防腐與 CI 守衛之零依賴整合測試套件。
+
+### 變更（Changed）
+
+- [`AGENTS.md`](AGENTS.md)：重構為 `<= 120` 行 Tier 0 漸進式披露路由憲章，移除重複細節並單一真相化至 `docs/` Tier 1 手冊。
+- [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)、[`scripts/verify-docs.mjs`](scripts/verify-docs.mjs)：新增任務／分支防撞、`--paths` 範圍重疊與 `--heartbeat` 續租；擴充行數預算、`PROJECT_CONTEXT.md` 結構、全庫 Markdown 死鏈、`README.md` 導覽同步、記憶錨點與優先級單調性驗證。
+- [`README.md`](README.md)、[`DECISIONS.md`](DECISIONS.md)、[`To Do List.md`](To%20Do%20List.md)、[`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`plans/00-handoff-index.md`](plans/00-handoff-index.md)、[`plans/_template-plan.md`](plans/_template-plan.md)、[`.github/pull_request_template.md`](.github/pull_request_template.md)、[`tests/baseline.test.mjs`](tests/baseline.test.mjs)：同步更新六大機制架構文件、待辦歸檔與設計決策（`ADR-003`、`ADR-004`）。
+
+### 安全（Security）
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 強制 `permissions: contents: read`、40 字元 Commit SHA 釘選與 `env:` 參數傳遞（無 `pull_request_target` 與 Script Injection）；[`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) 全程採用 `execFileSync`（`shell: false`）、輸入白名單與路徑穿越防禦。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90`：通過（`[docs] DOCS_VERIFY_OK (v0.2.0)`）。
+- `node scripts/ci-guard.mjs --base origin/main`：通過（`CI_GUARD_OK`）。
+- `node --check`（全部 4 支腳本與 2 支測試檔）：通過。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：8 項測試全數通過。
+
 ## v0.1.1 — 2026-12-13（專案初始化、佔位符實體化與零依賴基線測試 — TD-001）
 
 完成 `TD-001` 專案初始化，建立 `.gitignore` 紅線防護、實體化全庫專案設定與指令佔位符、補充 `gh` CLI 遠端與 Branch Protection 設定指南、新增零依賴基線自動化測試並統一為標準書面繁體中文。

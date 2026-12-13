@@ -2,17 +2,19 @@
 
 > **對應待辦**：[`To Do List.md`](../To%20Do%20List.md) — **`TD-XXX`**（優先級：`A / B / C / D / E`）
 > **目標分支**：`<type>/td-XXX-<short-kebab-slug>`（基於 `origin/main`；如偵測並發修改則改開獨立 Worktree `../universal-template-wt-td-XXX`）
-> **接手前必讀**：[`AGENTS.md`](../AGENTS.md)、[`SECURITY.md`](../SECURITY.md)、[`docs/GITHUB_WORKFLOW.md`](../docs/GITHUB_WORKFLOW.md) 與 [`changelog.md`](../changelog.md) 最新條目。
+> **接手前必讀**：[`AGENTS.md`](../AGENTS.md)、[`docs/agent-notes/PROJECT_CONTEXT.md`](../docs/agent-notes/PROJECT_CONTEXT.md)、[`SECURITY.md`](../SECURITY.md)、[`docs/GITHUB_WORKFLOW.md`](../docs/GITHUB_WORKFLOW.md) 與 [`changelog.md`](../changelog.md) 最新條目。
 > **紅線提醒**：
-> - 嚴禁直接於 `main` 修改或提交；開工前先執行 `node scripts/preflight-git.mjs`。
+> - 嚴禁直接於 `main` 修改或提交；開工前先執行 `node scripts/preflight-git.mjs` 或 `worktree-manager.mjs create`。
 > - 嚴禁提交 `.env`、`*.key`、`*.db*`、`*.log`、`data/`、`dist/`、`.agent-locks/`、`.worktree-env.json`。
-> - 完成前必須完成 Gate 1 安全自審；完成後必須經三個獨立 Agent ＋ Developer 四方確認方可 Merge。
+> - 完成前必須完成 `verify-scope`、Gate 1 安全自審；完成後必須經三個獨立 Agent ＋ Developer 四方確認方可 Merge。
 
 ---
 
-## 1. 背景與任務目標（Goal & Acceptance Criteria）
+## 1. 背景、任務目標與防漂移邊界（Goal, Scope & Anti-Drift）
 
 - **問題／需求背景**：`<說明為何需要此改動>`
+- **允許修改路徑（`Owned Paths` — 嚴禁越界修改）**：`<例如：scripts/worktree-manager.mjs, tests/worktree.test.mjs>`
+- **禁止漂移邊界（`Out-of-Scope` — 明確不做事項）**：`<例如：不改動認證模組、不新增外部 npm 依賴、不重構無關檔案>`
 - **明確驗收準則（供 Independent Agent 3 逐條核對）**：
   1. `<驗收條件 1>`
   2. `<驗收條件 2>`
@@ -38,6 +40,7 @@
 | :--- | :---: | :--- |
 | `<path/to/file-1>` | 修改 | `<摘要>` |
 | `<path/to/test-1>` | 新增 | `<摘要>` |
+| `docs/agent-notes/*.md` | 修改／無 | `<是否需更新陷阱筆記、Scope Paths 或 Last Verified>` |
 | `changelog.md` / `To Do List.md` | 修改 | 頂部新增 `vX.Y.Z` 條目並將 `TD-XXX` 移至已完成項目最前 |
 
 ---
@@ -61,21 +64,24 @@
 ## 6. 驗收指令清單（Verification Commands）
 
 ```bash
-node scripts/verify-docs.mjs
+node scripts/verify-docs.mjs --max-stale-days 90
+node scripts/ci-guard.mjs --base origin/main
+node scripts/worktree-manager.mjs verify-scope --agent <agent-id> --main main
 node --check scripts/preflight-git.mjs
+node --check scripts/worktree-manager.mjs
+node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
-node --check tests/baseline.test.mjs
-node --test tests/baseline.test.mjs
-node scripts/preflight-git.mjs --main main
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs
 ```
 
 ---
 
 ## 7. 結案與四方 Merge Gate 檢查表
 
-- [ ] 開工前已執行 `scripts/preflight-git.mjs` 並正確於獨立 Branch / Worktree 開發
+- [ ] 開工前已執行 `scripts/preflight-git.mjs` / `worktree-manager.mjs create` 並正確於獨立 Branch / Worktree 開發
+- [ ] 已執行 `worktree-manager.mjs verify-scope`，確認零越界修改 `Owned Paths` 外檔案
 - [ ] **Gate 1**：已完成任務前自我安全審查（[`SECURITY.md`](../SECURITY.md)），無未解決 A/B 級問題
 - [ ] **Gate 2 — Agent 1（獨立安全審查員）**：`APPROVE`
 - [ ] **Gate 2 — Agent 2（獨立衝突與回歸測試員）**：`APPROVE`（`git merge-tree` 零衝突 ＋ 全套測試實跑通過）
-- [ ] **Gate 2 — Agent 3（獨立目標達成驗證員）**：`APPROVE`（目標與文件閉環全部達標）
+- [ ] **Gate 2 — Agent 3（獨立目標達成與防漂移驗證員）**：`APPROVE`（目標、防漂移邊界與文件閉環全部達標）
 - [ ] **Gate 3 — Developer（人類開發者）**：已明確確認無衝突且方案可行，批准 Merge
