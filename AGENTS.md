@@ -20,7 +20,7 @@
 2. **嚴守 `ownedPaths` 範圍邊界**：Worker 僅得修改核准路徑內的檔案；遇跨界需求須以 `worktree-manager.mjs checkpoint --status blocked` 回報 Leader，不可擅自越界重構。
 3. **紅線檔案永不提交**：嚴禁提交 `.env`（`.env.example` 除外）、`*.key`、`*.pem`、`*.crt`、`*.p12`、`*.db*`、`*.log`、`data/`、`backups/`、`dist/`、`build/`、`node_modules/`、`.agent-locks/`、`.worktree-env.json` 與 `$null`。
 4. **嚴禁改寫歷史 `changelog.md`**：只可於最頂部新增版本條目，既有歷史版本必須一字不動。
-5. **嚴禁未授權 Merge**：未集齊 Gate 1 自審 ＋ Gate 2 三獨立審查 Agent `APPROVE` ＋ Gate 3 Developer 明確批准前，禁止執行 `gh pr merge` 或 `git merge`。
+5. **嚴禁未授權 Merge**：未集齊 Gate 1 自審 ＋ Gate 2 三獨立審查 Agent `APPROVE` ＋ Gate 3 Developer 明確批准前，禁止執行 `gh pr merge` 或 `git merge`。縮減重審僅限 Developer 書面批准，工件須含批准人／時間／受影響角色／理由／`reviewed_sha`，於審查前建立且禁事後補記，並記錄於 Gate 3 報告與 [`DECISIONS.md`](DECISIONS.md)，附 repo 內 PR／Issue／commit 連結（禁外部 URL）；`SECURITY` 類 finding 一律三方全量重審，不得縮減。
 6. **Leader 為 Developer 單一互動介面**：Leader 只做協調、拆解、派工、監控、彙報與 Gate 3 呈交，**嚴禁親自撰寫業務程式碼**；Worker 不得繞過 Leader 直接向 Developer 要求變更。
 
 ---

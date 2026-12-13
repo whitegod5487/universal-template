@@ -619,3 +619,27 @@ test('worktree-manager pathKey normalizes Windows drive/path casing and blocks p
     rmSync(sandboxDir, { recursive: true, force: true });
   }
 });
+
+test('review protocol docs stay aligned on reduced re-review and SECURITY carve-out', () => {
+  const agents = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8');
+  const review = readFileSync(new URL('../docs/REVIEW_AGENTS.md', import.meta.url), 'utf8');
+  const decisions = readFileSync(new URL('../DECISIONS.md', import.meta.url), 'utf8');
+  const multi = readFileSync(new URL('../docs/MULTI_AGENT_ORCHESTRATION.md', import.meta.url), 'utf8');
+  const plan = readFileSync(
+    new URL('../plans/04-td-006-leader-single-interface-plan.md', import.meta.url),
+    'utf8',
+  );
+  for (const text of [agents, review, decisions, multi, plan]) {
+    assert.match(text, /批准人/);
+    assert.match(text, /reviewed_sha/);
+    assert.match(text, /事後補記/);
+    assert.match(text, /禁外部 URL/);
+    assert.match(text, /`SECURITY` 類 finding 一律三方全量重審/);
+    assert.match(text, /不得(以任何理由)?縮減/);
+  }
+  assert.match(agents, /縮減重審僅限 Developer 書面批准/);
+  assert.match(review, /於審查前建立/);
+  assert.match(decisions, /於審查前建立/);
+  assert.match(multi, /於審查前建立/);
+  assert.match(plan, /於審查前建立/);
+});

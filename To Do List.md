@@ -28,15 +28,6 @@
 - **風險註記**：與 TD-005 已合併的 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 路徑重疊，需重新劃定 Owned Paths。
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
-### [B] TD-008 — 審查協議條文加固（R-01～R-04）
-- **原因**：Gate 2 A 審查終態判定要求加固審查協議（註記升級理由：「R-03 原為 C 級，因涉及 Tier 0 紅線表述衝突與安全類 finding 例外，Leader 提升為 `[B]` 追蹤。」）：
-  1. `R-01`（A 二輪）：縮減重審工件格式、核驗人、**禁止事後補記**明文。
-  2. `R-02`：計畫書 D5 摘要（`plan:206`／`:460`）與 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) §5／[`DECISIONS.md`](DECISIONS.md) D5 對齊，避免援引較寬鬆版本。
-  3. `R-03`：[`AGENTS.md`](AGENTS.md) 紅線 5 與 D5 縮減重審例外表述對齊（維持 ≤120 行）；並明訂「**SECURITY 類 finding 一律三方全量重審**」。
-  4. `R-04`：批准連結限定 repo 內 PR／Issue／`DECISIONS.md` commit，禁外部 URL。
-- **擬做方向**：同步修訂 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`DECISIONS.md`](DECISIONS.md)、[`AGENTS.md`](AGENTS.md) 與計畫書 D5 條文，並補相應機器檢核或測試。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ### [B] TD-012 — Gate 3 核准後合併前防漂移與衝突複檢機制（Post-Gate-3 Pre-Merge Conflict Guard）
 - **原因**：在 Gate 2 審查通過後至 Gate 3 實際執行 Merge 之間，若有其他並發 PR 先行合併至 `main`，直接合併可能導致文字衝突、編號重複或未經重測的語意回歸。
 - **擬做方向**：
@@ -56,6 +47,18 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [B] TD-008 — 審查協議條文加固（R-01～R-04）
+- **完成**：2026-12-14（v0.3.5）
+- **原因**：Gate 2 A 審查終態判定要求加固審查協議（R-03 因涉及 Tier 0 紅線表述衝突與安全類 finding 例外，Leader 提升為 `[B]`）。
+- **實際內容**：
+  1. `R-01`：`docs/REVIEW_AGENTS.md` §5.2 明訂工件欄位（批准人／時間／受影響角色／理由／`reviewed_sha`）、審查前建立、禁事後補記。
+  2. `R-02`：`plans/04...` D5 摘要（`:206`／`:460`）與 `REVIEW_AGENTS.md` §5、`DECISIONS.md` D5 對齊。
+  3. `R-03`：`AGENTS.md` 紅線 5 與 D5 例外對齊（維持 ≤120 行），並明訂 SECURITY 類 finding 三方全量重審、不得縮減；同步 `docs/MULTI_AGENT_ORCHESTRATION.md` §6.6。
+  4. `R-04`：批准連結限定 repo 內 PR／Issue／commit，禁外部 URL。
+  5. `tests/governance-scripts.test.mjs` 新增跨文件一致性測試（舊版必然失敗，現行 12/12 通過）。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 9f86fe9`；0 個 A／B 級；C/D 級由 Gate 3 接受。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [B] TD-011 — TD-006 post-merge 治理缺口結案（Post-Merge Gate 2 Audit Closure）
 - **完成**：2026-12-14（v0.3.4）
@@ -97,7 +100,7 @@
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
-- **完成**：2026-12-13（v0.3.0；post-merge Gate 2 稽核中：B#2 已由 TD-011 關閉，B#1 待 TD-008 R-03 關閉後重審並呈交 Gate 3 追認）
+- **完成**：2026-12-13（v0.3.0；post-merge Gate 2 稽核中：B#2 已由 TD-011 關閉，B#1 已由 TD-008 R-03 關閉；待三份重審並呈交 Gate 3 追認）
 - **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務，降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
 - **實際內容**：
   1. 於 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) 建立 Leader 單一互動介面與純協調鐵律、Cut & Dispatch 契約、高信噪比彙報、Relay Request 接力協議與 Gate 2 自動調度流程。
