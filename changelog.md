@@ -5,6 +5,45 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.9 — 2026-12-14（Leader Web UI：零依賴本機瀏覽器介面 — TD-014 web variant）
+
+新增可選的瀏覽器前端：Developer 在網頁輸入需求、Leader 以固定六欄位模板輸出、可於頁面輸入 API Key（僅單次請求作輸出脫敏）。TUI 契約不變；未手動啟動時不存在任何監聽埠。
+
+### 新增（Added）
+
+- [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs)：零依賴 `node:http` 伺服器，僅綁 `127.0.0.1`；一次性 session token（`crypto.randomBytes(24)`、timing-safe）、`Host`／`Origin` 白名單、CSP／`nosniff`／`no-referrer`／`no-store`、64KB body 上限（`413`）、`/api/status`、`/api/leader`、`/api/report`；`--port`（0–65535 驗證）、`--open`、`--help`。
+- [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs)：12 項測試（token 閘門、非本機 Host/Origin `403`、CSP、`413`、JSON 錯誤脫敏、輸入密鑰脫敏、子程序 env 過濾、token HTML 轉義、埠與空 token 驗證、靜態資源不含 token）。
+
+### 變更（Changed）
+
+- [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)：新增 §8 Web 變體（端點契約、安全控制、驗收條件），並標註 `--open` 與瀏覽器端到端互動待人工確認。
+- [`README.md`](README.md)：檔案導覽與 Quick Start 納入 web 指令、token URL 警語與 `--port`。
+- [`SECURITY.md`](SECURITY.md)：新增 Web 變體檢核（localhost、token、Host/Origin、CSP、body 上限、子程序環境過濾、啟動 URL 例外）。
+- [`DECISIONS.md`](DECISIONS.md)：新增 `ADR-007`（opt-in 本機 localhost 服務，對 `ADR-006`「不開 TCP 埠」的明示例外），並註記 `ADR-006` 限制欄之 `--prompt-key` 更正。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：`node --check` 與 `node --test` 納入 web script 與測試。
+
+### Gate 2（三份獨立審查，`reviewed_sha = e083fd0`）
+
+- Agent 1（安全）：初審 `BLOCK`（`SEC-1` 子程序 env 未脫敏、`SEC-2` Host/Origin 無測試）→ 修正於 `daa7ab8` → delta `APPROVE` → 第二輪 delta `APPROVE`。
+- Agent 2（衝突與回歸）：`APPROVE`（Owned Paths、無越界、`changelog` 未動、無共享檔衝突、TUI 無回歸）→ delta2 `APPROVE`。
+- Agent 3（目標與防漂移）：初審 `BLOCK`（`B1` UI 文案與實作不符）→ 修正於 `e083fd0`（加防回歸斷言）→ delta2 `APPROVE`。
+- 最終 0 個 A／B 級。Gate 3：Developer 於 2026-12-14 明確批准合併，並追認 `ADR-007` 為 Non-Goal 2 之明示例外。
+
+### 接受之殘項（Gate 3）
+
+- `C`：chunked body 未提前斷線（仍受 64KB 上限與 Node `requestTimeout`）；`sanitizeChildEnv` 未涵蓋 `*_KEY`／`CREDENTIALS`／`*_PAT`；CSP 未套用於靜態資源（已套用 `nosniff`）。
+- `D`：`/api/report` 前端未提供入口；`>512` 字元 key 尾段不參與脫敏；loopback 任意埠之 `Origin` 寬鬆；`--open` 與瀏覽器端到端未自動化。
+- `E`：README 對 plan 08 描述未含 §8；`PROJECT_CONTEXT` Non-Goal 2 未加註例外（不在 Owned Paths）。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs`：PASS（44/44；web 12/12）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK trackedFiles=43`）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td014web --main main`：PASS（`SCOPE_OK`，7 檔）。
+- `git diff --check`：PASS（無空白錯誤）。
+- CLI 煙霧：`GET /`→`401`；`?token=`→`200`＋CSP；`/api/status` 無 token→`401`、有 token→`200` 且摘要正確。
+
 ## v0.3.8 — 2026-12-14（Leader UI UX 潤飾：`--prompt-key`、REPL shell 提示、錯誤碼 — TD-014）
 
 在不改變安全邊界的前提下，補強 Leader UI 的互動體驗：啟動時可隱藏輸入 API Key、REPL 不再把 shell 設定指令當成需求、缺檔錯誤保留錯誤碼但不輸出堆疊。
