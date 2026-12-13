@@ -64,7 +64,8 @@ flowchart TD
 | [`.gitignore.template`](.gitignore.template) | 供下游專案複製套用之紅線檔案忽略範本 |
 | [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs) | 零依賴開工前檢查與租約管理（支援任務／分支防撞、`--paths` 範圍重疊檢查與續租） |
 | [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) | 零依賴多 Worktree 並行與 Leader 編排協調器（8 大子指令與 `N×N` 衝突矩陣） |
-| [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛 |
+| [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛（含 `--gate2-packet` 派工包檢核） |
+| [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs) | 零依賴 Gate 2 派工包 CLI：`generate` 產生標準 Review Packet、`validate` 檢核欄位／SHA／密鑰／外部連結／SECURITY 縮減重審 |
 | [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) | 零依賴全庫文檔防腐化驗證器（行數預算、防漂移結構、死鏈、導覽同步、記憶新鮮度） |
 | [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs) | 零依賴本機 Leader TUI：Developer 輸入、Leader 模板輸出、session-only API Key 與輸出脫敏（不連網、不開埠） |
 | [`scripts/leader-ui-web.mjs`](scripts/leader-ui-web.mjs) | 零依賴本機 Leader Web UI：僅綁 `127.0.0.1`、一次性 session token、CSP、Developer 輸入／Leader 輸出／可選 API Key（不落檔、不連外） |
@@ -72,6 +73,7 @@ flowchart TD
 | [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) | 零依賴治理腳本與多 Worktree 編排整合測試套件 |
 | [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) | Leader UI 單元與 CLI 測試（密鑰不洩漏、報告驗證、dry-run 無副作用） |
 | [`tests/leader-ui-web.test.mjs`](tests/leader-ui-web.test.mjs) | Leader Web UI 測試（token 閘門、Host/Origin、CSP、Key 脫敏、body 上限、靜態資源） |
+| [`tests/gate2-packet.test.mjs`](tests/gate2-packet.test.mjs) | Gate 2 派工包 CLI 測試（欄位／SHA／PENDING／密鑰／外部連結／SECURITY 縮減重審／CLI exit code） |
 
 ---
 
@@ -80,6 +82,8 @@ flowchart TD
 ```bash
 node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
+node scripts/ci-guard.mjs --base origin/main --gate2-packet <packet.md>
+node scripts/gate2-packet.mjs --help
 node scripts/leader-ui.mjs --help
 node scripts/leader-ui.mjs --prompt-key
 node scripts/leader-ui-web.mjs --open
@@ -90,11 +94,13 @@ node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
 node --check scripts/leader-ui.mjs
 node --check scripts/leader-ui-web.mjs
+node --check scripts/gate2-packet.mjs
 node --check tests/baseline.test.mjs
 node --check tests/governance-scripts.test.mjs
 node --check tests/leader-ui.test.mjs
 node --check tests/leader-ui-web.test.mjs
-node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs
+node --check tests/gate2-packet.test.mjs
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs tests/gate2-packet.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```
 

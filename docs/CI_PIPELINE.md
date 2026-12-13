@@ -8,7 +8,7 @@
 
 | Job ID | 執行條件 | 核心職責 | 對應檢查指令 |
 | :--- | :--- | :--- | :--- |
-| **`verify-docs`** | 所有 `main` PR（含標題 `edited`）與 Push 必跑 | 檢查紅線檔案追蹤、高風險密鑰特徵、PR 標題 `TD-XXX` 命名、`changelog.md` 歷史不可變、漸進式披露行數預算、Markdown 死鏈、記憶新鮮度、待辦排序與全套治理腳本單元測試 | `node scripts/ci-guard.mjs --pr-title-env PR_TITLE`、`node scripts/verify-docs.mjs --max-stale-days 90`、`node --check`、`node --test` |
+| **`verify-docs`** | 所有 `main` PR（含標題 `edited`）與 Push 必跑 | 檢查紅線檔案追蹤、高風險密鑰特徵、PR 標題 `TD-XXX` 命名、`changelog.md` 歷史不可變、漸進式披露行數預算、Markdown 死鏈、記憶新鮮度、待辦排序與全套治理腳本單元／整合測試（含 `gate2-packet` 測試；派工包 schema 可於 PR 以 `--gate2-packet` 選擇性啟用） | `node scripts/ci-guard.mjs --pr-title-env PR_TITLE`、`node scripts/ci-guard.mjs --base origin/main --gate2-packet <packet>`（選用）、`node scripts/verify-docs.mjs --max-stale-days 90`、`node --check`、`node --test` |
 | **`project-checks`** | 所有 `main` PR 與 Push 必跑 | 偵測專案是否已建立 `package.json`；若無則安全略過並提示，若存在則自動依序執行 `typecheck`、`lint`、`build`、`test` npm scripts | 依目標專案 `package.json` 定義執行 |
 
 ---

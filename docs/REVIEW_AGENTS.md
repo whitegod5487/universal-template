@@ -41,6 +41,23 @@ Gate 2 啟動前，由 Leader 或獲授權的 Review Dispatcher 產生標準派�
 - 派工包與審查報告不得包含密鑰、Token、PII、完整 `.env` 或未脫敏日誌。
 - 重審派工包必須附前次 finding ID 與修正對照，否則審查員可拒絕審查。
 
+**機器檢核（`TD-007`）**：
+
+```bash
+# 由租約與 git 產生標準派工包；未提供測試／Gate 1 內容會標 PENDING，validate 必定失敗
+node scripts/gate2-packet.mjs generate --agent <agent-id> \
+  --plan plans/07-td-007-gate2-packet-plan.md --out-of-scope "<範圍外>" \
+  --tests "<實際指令與結果>" --gate1 "<Gate 1 摘要>" --risks "<安全觸點>" --out <packet.md>
+
+# 驗證派工包或審查報告（自動辨識 kind；exit 1 表示不合格）
+node scripts/gate2-packet.mjs validate --file <packet.md>
+
+# CI／Gate 1 一併檢核
+node scripts/ci-guard.mjs --base origin/main --gate2-packet <packet.md>
+```
+
+`validate` 會阻擋：缺少必填欄位（含 `plan` 與 `## Changed Files` 章節）、重複標頭欄位、非 40 碼 SHA（`--no-strict` 可放寬至 7 碼）、`PENDING` 佔位、原始 `diff --git`、密鑰特徵、外部連結（僅允許 repo 相對路徑或**本 repo** GitHub PR／Issue／Commit；含 `<>`／autolink 之繞過形式），以及「`SECURITY` 類 finding ＋縮減重審」的組合。檔案上限 256KB；可用 `--kind packet|report` 強制 schema。
+
 ---
 
 ## 3. 審查員獨立性檢核

@@ -2,18 +2,22 @@
  * CI 安全紅線、高風險密鑰特徵、PR 標題與 changelog 歷史不可變守衛（零依賴）
  *
  * 用法：
- *   node scripts/ci-guard.mjs [--root <repoRoot>] [--base <git-ref>] [--pr-title <title> | --pr-title-env <ENV>] [--json]
+ *   node scripts/ci-guard.mjs [--root <repoRoot>] [--base <git-ref>] [--pr-title <title> | --pr-title-env <ENV>]
+ *     [--gate2-packet <path>] [--json]
  *
  * 檢查項目：
  *  1) 已追蹤／暫存紅線檔案攔截（.env、*.key、*.pem、*.db*、*.log、.agent-locks/、.worktree-env.json 等）。
  *  2) 高風險密鑰特徵掃描（私鑰 PEM 區塊、GitHub PAT、AWS Access Key、Slack Token 等）。
  *  3) 若指定 --base <git-ref>：驗證 changelog.md 自基準版首個版本標題起之歷史段落一字未改。
  *  4) 若指定 --pr-title / --pr-title-env：驗證 PR 標題必須以 TD-XXX 命名（例如 TD-005 或 TD-005: 摘要）。
+ *  5) 若指定 --gate2-packet <path>：以 scripts/gate2-packet.mjs 驗證 Gate 2 派工包／審查報告 schema。
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateContent } from './gate2-packet.mjs';
+import { redactSecret } from './leader-ui.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(HERE, '..');
@@ -269,6 +273,25 @@ export function runCiGuard(options = {}) {
     errors.push(...prTitleCheck.errors);
   }
 
+  let gate2PacketCheck = { checked: false, ok: true, kind: null, errors: [] };
+  if (options.gate2Kind && !options.gate2PacketPath) {
+    errors.push('--gate2-kind 需搭配 --gate2-packet');
+  }
+  if (options.gate2PacketPath) {
+    const packetPath = resolve(repoRoot, options.gate2PacketPath);
+    try {
+      const source = readFileSync(packetPath, 'utf8');
+      const result = validateContent(source, { strict: true, kind: options.gate2Kind });
+      const safeErrors = result.errors.map((error) => redactSecret(error));
+      gate2PacketCheck = { checked: true, ok: result.ok, kind: result.kind, errors: safeErrors };
+      for (const error of safeErrors) errors.push(`Gate 2 派工包驗證失敗：${error}`);
+    } catch (error) {
+      const message = redactSecret(error instanceof Error ? error.message : String(error));
+      gate2PacketCheck = { checked: true, ok: false, kind: null, errors: [`無法讀取派工包：${message}`] };
+      errors.push(gate2PacketCheck.errors[0]);
+    }
+  }
+
   return {
     ok: errors.length === 0,
     repoRoot,
@@ -277,6 +300,7 @@ export function runCiGuard(options = {}) {
     secretFindings,
     changelogCheck,
     prTitleCheck,
+    gate2PacketCheck,
     errors,
   };
 }
@@ -298,6 +322,14 @@ function parseArgs(argv) {
     } else if (arg === '--pr-title-env' && argv[i + 1]) {
       opts.prTitleEnv = argv[i + 1];
       i += 1;
+    } else if (arg === '--gate2-packet' && argv[i + 1]) {
+      opts.gate2PacketPath = argv[i + 1];
+      i += 1;
+    } else if (arg === '--gate2-kind' && argv[i + 1]) {
+      opts.gate2Kind = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`未知或缺少值的參數：${arg}`);
     }
   }
   return opts;
@@ -305,7 +337,13 @@ function parseArgs(argv) {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
-  const opts = parseArgs(process.argv.slice(2));
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`[ci-guard] ERROR: ${redactSecret(error.message)}`);
+    process.exit(2);
+  }
   const result = runCiGuard(opts);
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));
@@ -313,7 +351,7 @@ if (isMain) {
   }
   if (result.ok) {
     console.log(
-      `[ci-guard] CI_GUARD_OK trackedFiles=${result.trackedFilesCount} changelogChecked=${result.changelogCheck.checked} prTitleChecked=${result.prTitleCheck.checked}`,
+      `[ci-guard] CI_GUARD_OK trackedFiles=${result.trackedFilesCount} changelogChecked=${result.changelogCheck.checked} prTitleChecked=${result.prTitleCheck.checked} gate2PacketChecked=${result.gate2PacketCheck.checked}`,
     );
     process.exit(0);
   }

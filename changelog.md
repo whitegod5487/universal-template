@@ -5,6 +5,45 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.4.0 — 2026-12-14（Gate 2 派工包 CLI：`gate2-packet` 與 CI 整合 — TD-007）
+
+將 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) §2 的 Review Packet 規範升級為可機器檢核的零依賴 CLI，並接入 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 與 CI。不改寫 Gate 1／2／3，也不產生審查結論。
+
+### 新增（Added）
+
+- [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs)：
+  - `generate`：由 `.agent-locks` 租約、`git rev-parse` 與 `git diff` 產生標準派工包；未提供的測試／Gate 1 證據標記 `PENDING`，`validate` 必定失敗，禁止虛構。
+  - `validate`：自動辨識 packet／report；檢核必填欄位（含 `plan`、`## Changed Files`）、重複標頭、40 碼 SHA（`--no-strict` 放寬 packet）、`PENDING`、原始 `diff --git`、密鑰特徵、外部連結（HTML 實體與反斜線解碼後全域掃描，僅允許本 repo 相對路徑或本 repo GitHub PR／Issue／Commit）、`round > 1` 前次 finding，以及「SECURITY finding ＋縮減重審」。
+  - `--out` 僅允許 repo 內 `.md`，拒 `.git/`、`.agent-locks/`、`node_modules/`、`data/`、`backups/`、`dist/`、`build/`、`coverage/`、symlink 與非派工包覆寫。
+- [`tests/gate2-packet.test.mjs`](tests/gate2-packet.test.mjs)：18 項單元與 CLI 整合測試（連結繞過、`--out` 範圍、ci-guard `--gate2-packet` 與缺值 fail-closed）。
+- [`plans/07-td-007-gate2-packet-plan.md`](plans/07-td-007-gate2-packet-plan.md)：計畫、威脅模型與驗收。
+
+### 變更（Changed）
+
+- [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs)：新增 `--gate2-packet <path>`／`--gate2-kind`（fail-closed、錯誤經 `redactSecret`）；未知或缺少值的參數改為 exit 2。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：`node --check` 與 `node --test` 納入 `gate2-packet` 與其測試。
+- [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) §2、[`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)、[`README.md`](README.md)、[`plans/00-handoff-index.md`](plans/00-handoff-index.md) 同步。
+
+### Gate 2（三份獨立審查，`reviewed_sha = 317b829`）
+
+- Agent 1（安全）：`0bb2643` → `BLOCK`（`SEC-01` 連結 allowlist 繞過、`SEC-02 --out` 範圍）；`ba1ba47` → `BLOCK`（`<>`／autolink、未綁本 repo）；`b0bd8c4` → `BLOCK`（`[x]:url`／無引號 `href`／緊鄰標點）；依治理 §5.4 升級 Developer 並獲批准繼續後，`317b829` 改為解碼後全域掃描，delta3 `APPROVE`。
+- Agent 2（衝突與回歸）：`APPROVE`（Owned Paths 9 檔、`changelog`／`To Do List` 未提前改、ci-guard 既有行為無回歸）。
+- Agent 3（目標與防漂移）：`APPROVE`（generate／validate、schema、ci-guard／CI、測試、未越界）。
+- 最終 0 個 A／B 級；Gate 3 批准並接受 C/D/E 殘項。
+
+### 接受之殘項（Gate 3）
+
+- `C`：`ci-guard` 靜態依賴 `leader-ui.mjs` 的 `redactSecret`；`--no-strict` 對 report 分支無效；CI 未直接執行 `--gate2-packet`；fence 內裸 URL 豁免；`&#x110000;` 可能 RangeError；全形標點可能造成合法連結假陽性；`PENDING` 檢核在解碼前。
+- `D/E`：`plan: none` 可通過；測試引用 `plans/07` 檔案內容；未知參數行為改為 exit 2；round 由作者自宣告。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs tests/gate2-packet.test.mjs`：PASS（62/62；gate2-packet 18/18）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK trackedFiles=46`）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td007 --main main`：PASS（`SCOPE_OK`，9 檔）。
+- `git diff --check`：PASS；`generate → validate → ci-guard --gate2-packet` 煙霧通過。
+
 ## v0.3.9 — 2026-12-14（Leader Web UI：零依賴本機瀏覽器介面 — TD-014 web variant）
 
 新增可選的瀏覽器前端：Developer 在網頁輸入需求、Leader 以固定六欄位模板輸出、可於頁面輸入 API Key（僅單次請求作輸出脫敏）。TUI 契約不變；未手動啟動時不存在任何監聽埠。
