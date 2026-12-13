@@ -203,7 +203,7 @@ Relay Request：
   2. 任一 `BLOCK` → Leader 將租約退回 `active`，把發現逐條交回原 Worker；修正後重跑 Gate 1＋`verify-scope`，再重新派工。
   3. 同一任務連續三次 `BLOCK`，Leader 必須升級 Developer，附三個審查員的證據與建議選項（繼續、拆分、降級範圍、放棄）。
   4. 審查員之間不得先交換結論；Leader 只在三份獨立報告完成後彙整。
-- 重審規則：任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並須記錄於 Gate 3 報告與 [`DECISIONS.md`](../DECISIONS.md)（附批准連結）；`SECURITY` 類 finding 一律三方全量重審，未記錄者視為無效。重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
+- 重審規則：任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色（工件須含批准人／時間／受影響角色／理由／`reviewed_sha`，於審查前建立，禁事後補記），並須記錄於 Gate 3 報告與 [`DECISIONS.md`](../DECISIONS.md)（附 repo 內 PR／Issue／commit 連結，禁外部 URL）；`SECURITY` 類 finding 一律三方全量重審，不得縮減，未記錄者視為無效。重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
 
 #### F. 狀態機與流程圖
 
@@ -457,7 +457,7 @@ findstr /C:"ADR-005" DECISIONS.md
 | D2 | 是否新增 CLI（例如 `gate2-packet`）來產生派工包？ | **本計畫 docs-only**；先以標準模板＋`status --json`＋既有 `verify-scope` 落地。 | 若需機器強制，另立 TD-007，修改 `scripts/worktree-manager.mjs`、新增測試檔並更新 `.github/workflows/ci.yml`；會與 TD-005 產生路徑重疊，需排 Wave。 |
 | D3 | 「自動喚起三個審查 Agent」是否要由腳本直接 spawn？ | 否；定義為「Leader／Dispatcher 依標準派工包自動調度」，由 Agent 平台建立三個全新上下文。 | 若坚持腳本 spawn，需引入 Agent Runtime／網路服務，違反零依賴與非守護程序不變量，必須先立 ADR。 |
 | D4 | Agent-to-Agent 接力由誰建立子租約？ | 只有 Leader 可建立；Worker 只能提出 `Relay Request`。 | 若允許 Worker 自行建立，會增加權限擴散與範圍重疊風險，不建議。 |
-| D5 | Gate 2 `BLOCK` 後重審範圍？ | 三位審查員對最終狀態全部重審；最多三次，之後升級 Developer。 | 若只重審受影響角色，需 Developer 書面批准並記錄於 Gate 3 報告與 `DECISIONS.md`（附連結）；`SECURITY` 類 finding 一律三方全量重審；重審須引用前次 finding ID 並標記 `FIXED`／`NOT FIXED`／`REGRESSED`。 |
+| D5 | Gate 2 `BLOCK` 後重審範圍？ | 三位審查員對最終狀態全部重審；最多三次，之後升級 Developer。 | 若只重審受影響角色，需 Developer 書面批准（工件須含批准人／時間／受影響角色／理由／`reviewed_sha`，於審查前建立，禁事後補記），並記錄於 Gate 3 報告與 `DECISIONS.md`（附 repo 內 PR／Issue／commit 連結，禁外部 URL）；`SECURITY` 類 finding 一律三方全量重審，不得縮減；重審須引用前次 finding ID 並標記 `FIXED`／`NOT FIXED`／`REGRESSED`。 |
 | D6 | 版本與合併順序？ | 已落實：TD-005 先合併（`v0.2.1`），TD-006 以 `v0.3.0` 收斂。 | 無（順序已確定）。 |
 | D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 `.github/pull_request_template.md`？ | TD-005 已合併，Leader 可另開 docs 任務處理（維持本任務不改 GITHUB_WORKFLOW.md）。 | 若必須同步，需另開 docs 任務並重新劃定 Owned Paths。 |
 | D8 | 是否新增 `docs/agent-notes/leader-orchestration.md`？ | 不新增；Tier 1 手冊已是單一真相，避免重複。 | 若實作後發現高頻陷阱，再依 `DOC_GOVERNANCE.md` 新增筆記並更新 `INDEX.md`。 |

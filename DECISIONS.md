@@ -34,7 +34,7 @@
 | D2 | 是否新增 CLI 產生派工包 | 本計畫維持 docs-only；以標準模板＋`status --json`＋既有 `verify-scope` 落地，不新增 `scripts/` 或測試。 |
 | D3 | 是否由腳本直接 spawn 三個審查 Agent | 否；定義為 Leader／Dispatcher 依標準派工包自動調度，由 Agent 平台建立三個全新上下文。 |
 | D4 | Agent-to-Agent 接力由誰建立子租約 | 只有 Leader 可建立；Worker 僅能提出 `Relay Request`。 |
-| D5 | Gate 2 `BLOCK` 重審範圍與上限 | `BLOCK` 後三位審查員對最終狀態全部重審，最多三次；縮減重審僅限 Developer 書面批准且已留存工件。 |
+| D5 | Gate 2 `BLOCK` 重審範圍與上限 | `BLOCK` 後三位審查員對最終狀態全部重審，最多三次；縮減重審僅限 Developer 書面批准，工件須含批准人／時間／受影響角色／理由／`reviewed_sha`，於審查前建立且禁事後補記，並記錄於 Gate 3 報告與本檔，附 repo 內 PR／Issue／commit 連結（禁外部 URL）；`SECURITY` 類 finding 一律三方全量重審，不得縮減。 |
 | D6 | 版本與合併順序 | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`；若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號（已落實：TD-005 於 `1c706c9`／`v0.2.1` 先合併）。 |
 | D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 PR 範本 | TD-005 已合併，Leader 可另開 docs 任務處理（維持本任務不改 `docs/GITHUB_WORKFLOW.md`）。 |
 | D8 | 是否新增 `docs/agent-notes/leader-orchestration.md` | 不新增；Tier 1 手冊為單一真相，避免重複與記憶漂移。 |
