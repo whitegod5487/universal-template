@@ -92,7 +92,7 @@
 6. [`DECISIONS.md`](../DECISIONS.md) 新增 `ADR-005`，記錄 Leader 單一互動介面與 Gate 2 自動調度協議之決策、替代方案、風險與回滾方式。
 7. [`README.md`](../README.md) 的 Leader-Worker 能力說明與流程圖同步反映「Developer 只與 Leader 互動」與「Gate 2 自動調度」。
 8. [`plans/00-handoff-index.md`](00-handoff-index.md) 已登記 `04`／`TD-006` 計畫與分支狀態。
-9. [`changelog.md`](../changelog.md) 僅於最頂部新增 `v0.3.0` 條目（含實測證據），歷史段落一字未改；[`To Do List.md`](../To%20Do%20List.md) 已將 `TD-006` 移至「已完成項目」最前、保留編號與優先級、更新 Plan 連結，且「下一個可用編號」維持 `TD-007`。
+9. [`changelog.md`](../changelog.md) 僅於最頂部新增 `v0.3.0` 條目（含實測證據），歷史段落一字未改；[`To Do List.md`](../To%20Do%20List.md) 已將 `TD-006` 移至「已完成項目」最前、保留編號與優先級、更新 Plan 連結；檔頭「下一個可用編號」於當時為 `TD-012`（TD-007～TD-011 已由 Developer 另立；現況一律以檔頭為準）。
 10. 全部驗收指令實際通過；`verify-scope` 零越界；未修改任何 Out-of-Scope 檔案；未新增依賴或常駐程序。
 
 ---
@@ -203,7 +203,7 @@ Relay Request：
   2. 任一 `BLOCK` → Leader 將租約退回 `active`，把發現逐條交回原 Worker；修正後重跑 Gate 1＋`verify-scope`，再重新派工。
   3. 同一任務連續三次 `BLOCK`，Leader 必須升級 Developer，附三個審查員的證據與建議選項（繼續、拆分、降級範圍、放棄）。
   4. 審查員之間不得先交換結論；Leader 只在三份獨立報告完成後彙整。
-- 重審規則：任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並在報告中記錄理由。
+- 重審規則：任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並須記錄於 Gate 3 報告與 [`DECISIONS.md`](../DECISIONS.md)（附批准連結）；`SECURITY` 類 finding 一律三方全量重審，未記錄者視為無效。重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
 
 #### F. 狀態機與流程圖
 
@@ -212,10 +212,10 @@ Relay Request：
 
 #### G. 提示詞更新
 
-- 更新 4.1 Leader 提示詞：加入「你是 Developer 唯一窗口、禁止寫碼、只回報里程碑／決策／風險／Gate 3」。
-- 新增 4.3 「Leader 高信噪比彙報提示詞」。
-- 新增 4.4 「Gate 2 Review Dispatcher 提示詞」：負責產生派工包、派出三個獨立審查員、蒐集 verdict、彙整，不得自行改碼。
-- 新增 4.5 「Worker 接力請求提示詞」：要求 Worker 以 `Relay Request` 格式回報，不得自行擴權。
+- 更新 7.1 Leader 提示詞：加入「你是 Developer 唯一窗口、禁止寫碼、只回報里程碑／決策／風險／Gate 3」。
+- 新增 7.3 「Leader 高信噪比彙報提示詞」。
+- 新增 7.4 「Gate 2 Review Dispatcher 提示詞」：負責產生派工包、派出三個獨立審查員、蒐集 verdict、彙整，不得自行改碼。
+- 新增 7.5 「Worker 接力請求提示詞」：要求 Worker 以 `Relay Request` 格式回報，不得自行擴權。
 
 ### 2.2 `docs/REVIEW_AGENTS.md`（Tier 1 審查手冊）
 
@@ -286,10 +286,10 @@ Relay Request：
 
 ### 2.5 `plans/_template-plan.md`（任務計畫範本）
 
-在既有第 7 節之前新增「## 8. Leader 派工與 Gate 2 交接」：
+新增「## 7. Leader 派工與 Gate 2 交接」（已與實際範本 [`plans/_template-plan.md`](_template-plan.md) 第 79 行對齊）：
 
 ```markdown
-## 8. Leader 派工與 Gate 2 交接
+## 7. Leader 派工與 Gate 2 交接
 
 - **Dispatch Owner**：<Leader Agent ID>
 - **Worker Agent**：<agent-id>
@@ -324,7 +324,7 @@ Relay Request：
 ### 2.8 `plans/00-handoff-index.md`、`To Do List.md`、`changelog.md`
 
 - `plans/00-handoff-index.md`：新增 `04`／`TD-006` 列，狀態「規劃完成（docs-only）」，目標分支 `docs/td-006-leader-single-interface`；註明 `03` 為 TD-005。
-- `To Do List.md`：完成後將 `TD-006` 移至「已完成項目」最前，保留 `[B]` 與編號，補完成日期與 `v0.3.0`，Plan 連結改為 `plans/04-td-006-leader-single-interface-plan.md`；「下一個可用編號」維持 `TD-007`。
+- `To Do List.md`：完成後將 `TD-006` 移至「已完成項目」最前，保留 `[B]` 與編號，補完成日期與 `v0.3.0`，Plan 連結改為 `plans/04-td-006-leader-single-interface-plan.md`；檔頭「下一個可用編號」於當時為 `TD-012`（TD-007～TD-011 已由 Developer 另立；現況以檔頭為準）。
 - `changelog.md`：僅於最頂部新增 `## v0.3.0 — YYYY-MM-DD（Leader 單一互動介面與 Gate 2 自動調度協議 — TD-006）`，內容含 Added／Changed／Security／Tests；不得改寫 `v0.2.0` 以下任何字元。
 
 ---
@@ -365,7 +365,7 @@ Relay Request：
 
 - **TD-005 並發衝突**：TD-005 已於 `v0.2.1`（`1c706c9`）合併；本任務仍不得修改其專屬檔案（`.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs`）。TD-006 係於 ff 同步至 `1c706c9` 後落檔，無並發檔案衝突；Wave 順序如下：
   - TD-005 已先合併（`v0.2.1`）；TD-006 以 `v0.3.0` 收斂（分支已基於 `1c706c9`，無需 rebase）。
-  - 若 TD-006 先合併，TD-005 必須改為 `v0.3.1`，並重新編號其計畫（若仍為 `03`）。
+  - 已不適用：TD-005 已先合併（`v0.2.1`），無需再議版本或計畫序號。
 - **計畫序號碰撞**：TD-005 已使用 `plans/03-td-005-...`；本計畫改用 `plans/04-td-006-...`。Agent 2 必須確認 `plans/` 無兩個 `03-*` 或重複序號。
 - **共用檔案衝突**：`plans/00-handoff-index.md` 是表格插入、`changelog.md` 是頂部插入、`To Do List.md` 是跨區塊移動；三者皆可能產生文字衝突。Leader 應在 TD-005 合併後再讓 TD-006 收斂，並以 `git merge-tree` 預檢。
 - **`AGENTS.md` 行數**：新增紅線與路由列後仍須 `<= 120` 行；若超限，優先壓縮既有重複指令，不得刪除安全紅線。
@@ -421,7 +421,7 @@ findstr /C:"ADR-005" DECISIONS.md
 
 | 步驟 | 動作 | 獨立驗證 |
 | :---: | :--- | :--- |
-| 1 | 由 Leader 以完整 Owned Paths 建立 Worker 租約／Worktree；確認 TD-005 租約狀態與 Wave 順序 | `node scripts/worktree-manager.mjs status --main main --json`；`node scripts/preflight-git.mjs --branch docs/td-006-leader-single-interface --main main` |
+| 1 | 由 Leader 以完整 Owned Paths 建立 Worker 租約／Worktree；確認 TD-004／TD-005 狀態與 Wave 順序（TD-005 已合併） | `node scripts/worktree-manager.mjs status --main main --json`；`node scripts/preflight-git.mjs --branch docs/td-006-leader-single-interface --main main` |
 | 2 | 修改 `docs/MULTI_AGENT_ORCHESTRATION.md`：加入 Leader 單一窗口、純協調鐵律、Cut & Dispatch、彙報模板、接力協議、Gate 2 自動調度、狀態機與提示詞 | `findstr` 錨點檢查；Agent 3 逐條核對第 1.7 節第 1 項 |
 | 3 | 修改 `docs/REVIEW_AGENTS.md`：加入 Review Packet、獨立性檢核、統一回報 schema、`BLOCK` 重審、反提示注入 | `findstr /C:"Gate 2 派工包"`；Agent 3 核對第 1.7 節第 2 項 |
 | 4 | 修改 `AGENTS.md`：新增紅線、路由列、`status --json`；壓縮重複內容 | `node scripts/verify-docs.mjs --max-stale-days 90 --strict`（行數預算） |
@@ -439,10 +439,10 @@ findstr /C:"ADR-005" DECISIONS.md
 ## 8. 文件閉環與版本（Documentation Closure）
 
 1. **`changelog.md`**：僅於最頂部新增 `## v0.3.0 — YYYY-MM-DD（Leader 單一互動介面與 Gate 2 自動調度協議 — TD-006）`；包含 Added／Changed／Security／Tests 小節；測試證據必須是實際執行結果，不得預填。
-2. **`To Do List.md`**：將 `TD-006` 由待辦移至「已完成項目」最前；保留 `[B]`、`TD-006`、完成日期與 `v0.3.0`；Plan 連結改為 `plans/04-td-006-leader-single-interface-plan.md`；「下一個可用編號」維持 `TD-007`（除非 Developer 另立新 TD）。
+2. **`To Do List.md`**：將 `TD-006` 由待辦移至「已完成項目」最前；保留 `[B]`、`TD-006`、完成日期與 `v0.3.0`；Plan 連結改為 `plans/04-td-006-leader-single-interface-plan.md`；檔頭「下一個可用編號」於當時為 `TD-012`（TD-007～TD-011 已由 Developer 另立；現況以檔頭為準）。
 3. **`DECISIONS.md`**：新增 `ADR-005`；若 Developer 對「自動喚起」或「接力權限」有不同裁決，必須在 ADR 中記錄最終選項與理由。
 4. **`README.md`**：同步 Leader 能力與流程圖；不新增檔案，故不需新增導覽列。
-5. **`plans/00-handoff-index.md`**：登記本計畫與分支；若 TD-005 先合併，更新其狀態與版本銜接。
+5. **`plans/00-handoff-index.md`**：登記本計畫與分支；TD-005 已先合併（`v0.2.1`），已更新其狀態與版本銜接。
 6. **Agent Notes**：本計畫不新增主題筆記；若實作過程發現新的跨會話陷阱，依 [`docs/DOC_GOVERNANCE.md`](../docs/DOC_GOVERNANCE.md) 另立後續 TD，不在本計畫膨脹範圍。
 
 ---
@@ -453,12 +453,12 @@ findstr /C:"ADR-005" DECISIONS.md
 
 | # | 決策點 | 建議方案 | 替代方案／影響 |
 | :---: | :--- | :--- | :--- |
-| D1 | 計畫序號用 `03` 還是 `04`？ | 使用 `04`，因 `03` 為 TD-005 計畫檔（已於 `v0.2.1` 合併），避免重複序號。 | — |
+| D1 | 計畫序號用 `03` 還是 `04`？ | 使用 `04`，因 `03` 為 TD-005 計畫檔（已於 `v0.2.1` 合併），避免重複序號。 | 無（`03` 已佔用） |
 | D2 | 是否新增 CLI（例如 `gate2-packet`）來產生派工包？ | **本計畫 docs-only**；先以標準模板＋`status --json`＋既有 `verify-scope` 落地。 | 若需機器強制，另立 TD-007，修改 `scripts/worktree-manager.mjs`、新增測試檔並更新 `.github/workflows/ci.yml`；會與 TD-005 產生路徑重疊，需排 Wave。 |
 | D3 | 「自動喚起三個審查 Agent」是否要由腳本直接 spawn？ | 否；定義為「Leader／Dispatcher 依標準派工包自動調度」，由 Agent 平台建立三個全新上下文。 | 若坚持腳本 spawn，需引入 Agent Runtime／網路服務，違反零依賴與非守護程序不變量，必須先立 ADR。 |
 | D4 | Agent-to-Agent 接力由誰建立子租約？ | 只有 Leader 可建立；Worker 只能提出 `Relay Request`。 | 若允許 Worker 自行建立，會增加權限擴散與範圍重疊風險，不建議。 |
-| D5 | Gate 2 `BLOCK` 後重審範圍？ | 三位審查員對最終狀態全部重審；最多三次，之後升級 Developer。 | 若只重審受影響角色，需 Developer 書面批准並記錄理由。 |
-| D6 | 版本與合併順序？ | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`。 | 若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號。 |
+| D5 | Gate 2 `BLOCK` 後重審範圍？ | 三位審查員對最終狀態全部重審；最多三次，之後升級 Developer。 | 若只重審受影響角色，需 Developer 書面批准並記錄於 Gate 3 報告與 `DECISIONS.md`（附連結）；`SECURITY` 類 finding 一律三方全量重審；重審須引用前次 finding ID 並標記 `FIXED`／`NOT FIXED`／`REGRESSED`。 |
+| D6 | 版本與合併順序？ | 已落實：TD-005 先合併（`v0.2.1`），TD-006 以 `v0.3.0` 收斂。 | 無（順序已確定）。 |
 | D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 `.github/pull_request_template.md`？ | TD-005 已合併，Leader 可另開 docs 任務處理（維持本任務不改 GITHUB_WORKFLOW.md）。 | 若必須同步，需另開 docs 任務並重新劃定 Owned Paths。 |
 | D8 | 是否新增 `docs/agent-notes/leader-orchestration.md`？ | 不新增；Tier 1 手冊已是單一真相，避免重複。 | 若實作後發現高頻陷阱，再依 `DOC_GOVERNANCE.md` 新增筆記並更新 `INDEX.md`。 |
 
@@ -467,7 +467,7 @@ findstr /C:"ADR-005" DECISIONS.md
 ## 10. 結案與四方 Merge Gate 檢查表
 
 - [ ] 已由 Leader 以完整 Owned Paths 建立 Worker 租約／Worktree，未沿用僅含計畫檔的 `architect-td006` 租約
-- [ ] 已與 TD-005 協調 Wave 順序；共用治理檔（`plans/00-handoff-index.md`、`To Do List.md`、`changelog.md`）無未解決衝突
+- [ ] 已確認 TD-005 合併於 `origin/main` 歷史（`git merge-base --is-ancestor 1c706c9 origin/main`）；共用治理檔（`plans/00-handoff-index.md`、`To Do List.md`、`changelog.md`）無未解決衝突
 - [ ] `node scripts/worktree-manager.mjs verify-scope --agent <worker-agent-id> --main main`：`SCOPE_OK`
 - [ ] `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：通過
 - [ ] `node scripts/ci-guard.mjs --base origin/main`：通過，`changelog.md` 歷史未變
