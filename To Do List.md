@@ -26,7 +26,7 @@
 - **原因**：TD-006 D2 明定本次為 docs-only；Gate 2 A／B 審查均指出 Gate 2 Review Packet 目前僅有文件層規範，尚無機器強制檢核。
 - **擬做方向**：將 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 之 Gate 2 Review Packet 從文件規範升級為可機器檢核的 CLI（例如 `gate2-packet`），並於 `tests/` 補齊對應覆蓋。
 - **風險註記**：與 TD-005 已合併的 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 路徑重疊，需重新劃定 Owned Paths。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+- **Plan**：[`plans/05-td-class-bcd-wave-plan.md`](plans/05-td-class-bcd-wave-plan.md)
 
 ### [B] TD-008 — 審查協議條文加固（R-01～R-04）
 - **原因**：Gate 2 A 審查終態判定要求加固審查協議（註記升級理由：「R-03 原為 C 級，因涉及 Tier 0 紅線表述衝突與安全類 finding 例外，Leader 提升為 `[B]` 追蹤。」）：
@@ -35,7 +35,7 @@
   3. `R-03`：[`AGENTS.md`](AGENTS.md) 紅線 5 與 D5 縮減重審例外表述對齊（維持 ≤120 行）；並明訂「**SECURITY 類 finding 一律三方全量重審**」。
   4. `R-04`：批准連結限定 repo 內 PR／Issue／`DECISIONS.md` commit，禁外部 URL。
 - **擬做方向**：同步修訂 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`DECISIONS.md`](DECISIONS.md)、[`AGENTS.md`](AGENTS.md) 與計畫書 D5 條文，並補相應機器檢核或測試。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+- **Plan**：[`plans/05-td-class-bcd-wave-plan.md`](plans/05-td-class-bcd-wave-plan.md)
 
 ### [B] TD-011 — TD-006 Gate 3 與合併前置
 - **原因**：TD-006 尚待 Developer 明確批准 Gate 3，且合併與 rebase 順序、五項驗證重跑及 merge 後 worktree cleanup 尚須依序執行。
@@ -55,12 +55,12 @@
   1. 於 Gate 3 取得 Developer 明確批准後、實際執行 `gh pr merge`／`git merge` 之前，強制執行 `git fetch origin --prune` 並比對當前 `origin/main` SHA 與 Gate 2 審查時鎖定之 `baseSha`。
   2. 若 `origin/main` 已推進，立即暫停合併並自動執行非破壞性 `git merge-tree --write-tree origin/main origin/<branch>` 及共享檔案語意重疊檢查（`To Do List.md`、`changelog.md`、`TD-XXX` 編號與資料庫 migration）；同步／rebase 最新 `origin/main`、重跑全套驗證（`verify-docs`、`ci-guard`、`verify-scope`、`node --test`）並重驗 Gate 2（至少 Agent 2；若解衝突涉及安全敏感檔須同步重驗 Agent 1）後方可合併。
   3. 於 [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) 新增零依賴 `pre-merge-check` 子指令（支援 `--agent <id> --expected-base <sha>`），並同步更新 [`AGENTS.md`](AGENTS.md)、[`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 與 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+- **Plan**：[`plans/05-td-class-bcd-wave-plan.md`](plans/05-td-class-bcd-wave-plan.md)
 
 ### [C] TD-010 — Worktree／租約生命週期修正
 - **原因**：Worktree 內 `.worktree-env.json` 仍記舊租約 `architect-td006`（單一路徑），與 `.agent-locks/worker-td006.json`（11 路徑）不同步，`brief` 可能顯示過期 slot／scope；且 `--release`（[`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)）與 `worktree-manager cleanup` 共用之 `releaseLease` 均未保留租約歷史（TD-006 過程曾釋放 `architect-td006`）。
 - **擬做方向**：租約 re-lease 時同步 `.worktree-env.json`；補 release 審計軌跡；cleanup 流程文件化。上述檔案仍屬 gitignore 紅線，禁止提交。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+- **Plan**：[`plans/05-td-class-bcd-wave-plan.md`](plans/05-td-class-bcd-wave-plan.md)
 - **加註**：（對映 O-01）
 
 ### [C] TD-009 — TD-006 文件清整（C 級殘項）
@@ -76,7 +76,7 @@
 ### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
 - **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+- **Plan**：[`plans/05-td-class-bcd-wave-plan.md`](plans/05-td-class-bcd-wave-plan.md)
 
 ---
 
