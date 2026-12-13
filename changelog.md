@@ -1,0 +1,24 @@
+# Changelog — `<PROJECT_NAME>`
+
+版本規則：
+- 採用三段式語意版本（`vX.Y.Z`：大更新升 X、小功能升 Y、修 Bug／細微修正升 Z）。
+- 每個完成／交付嘅階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
+- **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
+
+## v0.1.0 — YYYY-MM-DD（專案治理與安全基線初始化）
+
+導入通用型 AI-Agent 專案治理範本，建立 GitHub Branch／Worktree 隔離機制、[`SECURITY.md`](SECURITY.md) 雙階段安全審查、三個獨立 Agent 驗證與 Developer Merge Gate 流程。
+
+### 新增（Added）
+
+- [`AGENTS.md`](AGENTS.md)、[`SECURITY.md`](SECURITY.md)：建立 AI 開發憲章、七大安全審查清單與四方 Merge Gate 規範。
+- [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)：建立 GitHub 分支保護、並發 Worktree 隔離、無破壞性衝突檢測與獨立審查 Agent 提示詞庫。
+- [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)、[`scripts/verify-docs.mjs`](scripts/verify-docs.mjs)：新增開工前並發檢查與文件版本一致性驗證腳本。
+
+### 安全（Security）
+
+- Gate 1／Gate 2 安全審查標準啟用，[`.gitignore.template`](.gitignore.template) 預設封鎖所有紅線檔案（`.env`、金鑰、資料庫、日誌與 `.agent-locks/`）。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs`：通過（`[docs] DOCS_VERIFY_OK (v0.1.0)`）。
