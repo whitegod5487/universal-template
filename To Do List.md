@@ -1,6 +1,6 @@
-# To Do List（開發者待辦清單 — `<PROJECT_NAME>`）
+# To Do List（開發者待辦清單 — `universal-template`）
 
-> 本清單採用**獨立且永不重複嘅編號（`TD-001`、`TD-002`…）**，編號與優先級完全脫鉤（項目改級、完成或取消均不改號、不重用）。
+> 本清單採用**獨立且永不重複的編號（`TD-001`、`TD-002`…）**，編號與優先級完全脫鉤（項目改級、完成或取消均不改號、不重用）。
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
@@ -8,12 +8,12 @@
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
-> 同級別內按重要、關鍵程度由高至低排列，唔跟 `TD-XXX` 編號大小排序。
+> 同級別內按重要、關鍵程度由高至低排列，不按 `TD-XXX` 編號大小排序。
 
 | 級別 | 代表意義 | 例子 |
 | :--- | :--- | :--- |
-| **A** | **關鍵性、牽涉到安全或資料完整嘅功能** | 權限越權／IDOR 修補、密鑰洩漏防護、注入漏洞修正、認證／Session 安全加固、防資料損毀交易鎖 |
-| **B** | **好關鍵嘅核心功能與測試覆蓋** | 核心業務流程修復、關鍵端對端回歸測試、重要整合契約與故障恢復 |
+| **A** | **關鍵性、牽涉到安全或資料完整的機能** | 權限越權／IDOR 修補、密鑰洩漏防護、注入漏洞修正、認證／Session 安全加固、防資料損毀交易鎖 |
+| **B** | **極為關鍵的核心功能與測試覆蓋** | 核心業務流程修復、關鍵端對端回歸測試、重要整合契約與故障恢復 |
 | **C** | **一般功能與日常操作優化** | 報表匯出增強、輔助設定介面、工作流便利性優化 |
 | **D** | **細微功能與視覺體驗微調** | 介面文案微調、排版／對齊細節、匯出檔名格式優化 |
 | **E** | **代碼層面細微整理** | 移除未用 import／死碼、註解與型別標註整潔（不影響外部行為） |
@@ -22,19 +22,22 @@
 
 ## 待辦項目（按優先次序排列）
 
-### [A] TD-001 — <範例：專案初始化、GitHub Branch Protection 與安全基線設定>
-- **原因**：建立 `<PROJECT_NAME>` 的基本開發治理、Branch 保護規則、紅線檔案防護（`.gitignore`）與 Gate 1／Gate 2 安全審查基準。
-- **擬做方向**：
-  1. 確認 `.gitignore` 已排除 `.env`、金鑰、本地資料庫、日誌與 `.agent-locks/`，並於 GitHub 設定 `<MAIN_BRANCH>` Branch Protection。
-  2. 套用專案建置、型別檢查與測試指令至 [`AGENTS.md`](AGENTS.md) 與 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)。
-  3. 通過 `node scripts/verify-docs.mjs` 與專案基線測試。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+（目前無待辦項目）
 
 ---
 
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [A] TD-001 — 專案初始化、佔位符落地、GitHub Branch Protection 指南與安全測試基線設定
+- **完成**：2026-12-13（v0.1.1）
+- **原因**：建立 `universal-template` 的實際開發治理、GitHub Branch 保護指南、紅線檔案防護（`.gitignore`）、零依賴基線測試與 Gate 1／Gate 2 安全審查基準。
+- **實際內容**：
+  1. 新增 [`.gitignore`](.gitignore) 並更新 [`.gitignore.template`](.gitignore.template)，納入 `.agent-locks/` 與 `.worktree-env.json` 等全部紅線檔案。
+  2. 實體化全庫專案設定佔位符（`universal-template`、`main`、`node --check`／`node --test`／`preflight-git` 指令），於 [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) 補齊 `gh` CLI 遠端建倉與 Branch Protection 設定指令，並統一全庫為標準書面繁體中文。
+  3. 新增零依賴自動化基線測試 [`tests/baseline.test.mjs`](tests/baseline.test.mjs) 並同步更新 [`DECISIONS.md`](DECISIONS.md) 與 [`plans/01-td-001-project-init-plan.md`](plans/01-td-001-project-init-plan.md)。
+- **Plan**：[`plans/01-td-001-project-init-plan.md`](plans/01-td-001-project-init-plan.md)
 
 <!-- 範例格式：
 ### [B] TD-000 — 範例已完成項目標題

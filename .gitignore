@@ -1,0 +1,62 @@
+# ==============================================================================
+# 紅線檔案忽略範本（複製至專案根目錄並重新命名為 .gitignore）
+# ==============================================================================
+
+# 1. 環境變數與密鑰（僅允許 .env.example 進入版本控制）
+.env
+.env.*
+!.env.example
+
+# 2. 私鑰、憑證與簽章檔
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.pfx
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+# 3. 資料庫與執行期敏感資料
+data/
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# 4. 依賴套件與建置產物
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# 5. 測試報告與執行日誌
+*.log
+logs/
+test-results/
+playwright-report/
+tests/**/results/
+tests/**/test-results/
+tests/**/playwright-report/
+
+# 6. 多 Agent 並發工作租約與 Worktree 環境目錄（不可納入 Git）
+.agent-locks/
+.worktree-env.json
+
+# 7. 作業系統、編輯器與終端誤產生暫存檔
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+$null

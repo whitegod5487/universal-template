@@ -1,12 +1,12 @@
 # `TD-XXX` Plan — `<簡潔任務標題>`
 
 > **對應待辦**：[`To Do List.md`](../To%20Do%20List.md) — **`TD-XXX`**（優先級：`A / B / C / D / E`）
-> **目標分支**：`<type>/td-XXX-<short-kebab-slug>`（基於 `origin/<MAIN_BRANCH>`；如偵測並發修改則改開獨立 Worktree `../<PROJECT_NAME>-wt-td-XXX`）
+> **目標分支**：`<type>/td-XXX-<short-kebab-slug>`（基於 `origin/main`；如偵測並發修改則改開獨立 Worktree `../universal-template-wt-td-XXX`）
 > **接手前必讀**：[`AGENTS.md`](../AGENTS.md)、[`SECURITY.md`](../SECURITY.md)、[`docs/GITHUB_WORKFLOW.md`](../docs/GITHUB_WORKFLOW.md) 與 [`changelog.md`](../changelog.md) 最新條目。
 > **紅線提醒**：
-> - 嚴禁直接於 `<MAIN_BRANCH>` 修改或提交；開工前先跑 `node scripts/preflight-git.mjs`。
-> - 嚴禁提交 `.env`、`*.key`、`*.db*`、`*.log`、`data/`、`dist/`、`.agent-locks/`。
-> - 完成前必須完成 Gate 1 安全自審；完成後必須經三個獨立 Agent ＋ Developer 四方確認先可 Merge。
+> - 嚴禁直接於 `main` 修改或提交；開工前先執行 `node scripts/preflight-git.mjs`。
+> - 嚴禁提交 `.env`、`*.key`、`*.db*`、`*.log`、`data/`、`dist/`、`.agent-locks/`、`.worktree-env.json`。
+> - 完成前必須完成 Gate 1 安全自審；完成後必須經三個獨立 Agent ＋ Developer 四方確認方可 Merge。
 
 ---
 
@@ -53,7 +53,7 @@
 
 ## 5. 邊界條件與衝突風險（Edge Cases & Conflict Surface — Agent 2 必查）
 
-- **並發與重疊檔案**：`<列出可能與其他進行中分支碰撞嘅共用檔案、schema／migration 序號或設定>`
+- **並發與重疊檔案**：`<列出可能與其他進行中分支碰撞的共用檔案、schema／migration 序號或設定>`
 - **回滾策略**：`<若合併後異常，如何安全回滾而不損毀資料？>`
 
 ---
@@ -62,11 +62,11 @@
 
 ```bash
 node scripts/verify-docs.mjs
-<TYPECHECK_CMD>
-<LINT_CMD>
-<BUILD_CMD>
-<TEST_CMD>
-<HEALTH_CHECK_CMD>
+node --check scripts/preflight-git.mjs
+node --check scripts/verify-docs.mjs
+node --check tests/baseline.test.mjs
+node --test tests/baseline.test.mjs
+node scripts/preflight-git.mjs --main main
 ```
 
 ---

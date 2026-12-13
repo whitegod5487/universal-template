@@ -1,6 +1,6 @@
-# SECURITY.md —— 安全審查政策與基準準則（`<PROJECT_NAME>`）
+# SECURITY.md —— 安全審查政策與基準準則（`universal-template`）
 
-> 本檔案定義 `<PROJECT_NAME>` 之強制安全標準。所有程式碼、設定檔、相依套件、基礎設施與 CI/CD 變更，於**完成任務前（Gate 1 自審）**及**完成任務後（Gate 2 獨立安全審查員）**，均須逐項通過本檔規範。
+> 本檔案定義 `universal-template` 之強制安全標準。所有程式碼、設定檔、相依套件、基礎設施與 CI/CD 變更，於**完成任務前（Gate 1 自審）**及**完成任務後（Gate 2 獨立安全審查員）**，均須逐項通過本檔規範。
 
 ---
 
@@ -24,13 +24,13 @@
 | 私鑰與憑證 | `*.key`、`*.pem`、`*.crt`、`*.csr`、`*.p12`、`*.pfx`、`id_rsa*` | 僅存放於受控密鑰庫或本機排除目錄 |
 | 資料庫與運行資料 | `data/`、`backups/`、`*.db`、`*.db-wal`、`*.db-shm`、`*.sqlite*` | 僅保留匿名化／假資料 fixture 與 schema migration |
 | 日誌與建置產物 | `*.log`、`dist/`、`build/`、`coverage/`、`node_modules/` | 透過 CI/CD 產出或本機生成 |
-| 並發鎖與暫存檔 | `.agent-locks/`、`$null`、IDE 個人設定 | 已由 `.gitignore` 排除 |
+| 並發鎖與暫存檔 | `.agent-locks/`、`.worktree-env.json`、`$null`、IDE 個人設定 | 已由 `.gitignore` 排除 |
 
 ### 若誤將密鑰暫存或提交至 Git（應急處置）
 
-1. **立即停止 Push**；若已 push 至遠端分支，**立刻當該密鑰已經外洩**。
-2. **先輪替／撤銷（Rotate & Revoke）** 所有受影響之密碼、API Key、憑證或 Token（不可只靠刪 commit 當無事發生）。
-3. 若僅存在於未 push 嘅本機 commit，於隔離分支重新修正歷史並核對 `git diff`；若已進入共用歷史，即時通知 Developer 處理歷史清理與密鑰輪替。
+1. **立即停止 Push**；若已 push 至遠端分支，**立刻視同該密鑰已經外洩**。
+2. **先輪替／撤銷（Rotate & Revoke）** 所有受影響之密碼、API Key、憑證或 Token（不可只靠刪除 commit 充當未發生）。
+3. 若僅存在於未 push 的本機 commit，於隔離分支重新修正歷史並核對 `git diff`；若已進入共用歷史，即時通知 Developer 處理歷史清理與密鑰輪替。
 
 ---
 
@@ -38,7 +38,7 @@
 
 | 階段 | 執行時機 | 執行者 | 審查範圍 | 失敗處置 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Gate 1：任務前哨自審** | 實作完成、準備開 PR / 送交審查前 | **實作 Agent 本人** | 本次分支所有 `git diff origin/<MAIN_BRANCH>...HEAD` 與未提交狀態 | 發現任何 **A 級**（或未豁免 **B 級**）問題必須即時修正，不得送審 |
+| **Gate 1：任務前哨自審** | 實作完成、準備開 PR / 送交審查前 | **實作 Agent 本人** | 本次分支所有 `git diff origin/main...HEAD`（若尚未綁定遠端 `origin` 則以本地 `main` 為基準）與未提交狀態 | 發現任何 **A 級**（或未豁免 **B 級**）問題必須即時修正，不得送審 |
 | **Gate 2：獨立安全審查** | 任務完成並建立 PR 後 | **Independent Agent 1**（全新隔離上下文，不可為實作 Agent） | 完整 diff、受影響模組之呼叫鏈、設定檔、相依套件與 CI 變更 | 任何 A 級或無豁免 B 級問題一律回報 `BLOCK` 並退回修正 |
 
 ---
@@ -48,7 +48,7 @@
 審查時必須逐項核對以下七個領域（如某領域確實不涉及本次改動，須標註 `N/A — 說明原因`，不可略過不查）：
 
 ### 領域 1：密鑰、憑證與紅線檔案（Secrets & Red-Line Files）
-- [ ] `git status --short` 與 `git diff` 內**零**紅線檔案（`.env`、`*.key`、`*.pem`、`*.db`、`*.log`、`data/` 等）。
+- [ ] `git status --short` 與 `git diff` 內**零**紅線檔案（`.env`、`*.key`、`*.pem`、`*.db`、`*.log`、`data/`、`.agent-locks/`、`.worktree-env.json` 等）。
 - [ ] 新增／修改程式碼內**零**硬編碼 API Key、JWT Secret、Session Secret、密碼、資料庫連線字串或 Bearer Token。
 - [ ] 日誌輸出、錯誤堆疊（stack trace）、API 回應或文件範例中，已移除或脫敏真實憑證、Token、Cookie 與個人敏感資料（PII）。
 
@@ -85,7 +85,7 @@
 
 ### 領域 7：GitHub、CI/CD 與部署安全（GitHub & Deployment Security）
 - [ ] GitHub Actions workflow 使用最小權限 `permissions:`（避免寬鬆 `write-all`），第三方 Action 建議固定至完整 commit SHA。
-- [ ] 嚴禁於 `pull_request_target` 觸發流程中 checkout 並執行來自 fork PR 嘅未受信任程式碼。
+- [ ] 嚴禁於 `pull_request_target` 觸發流程中 checkout 並執行來自 fork PR 的未受信任程式碼。
 - [ ] Secrets 僅透過 GitHub Secrets／環境變數注入，嚴禁直接將 `${{ github.event... }}`（如 PR title、comment body）直接拼接進 `run:` shell 指令（防 GitHub Actions Script Injection）。
 - [ ] 未停用或繞過 Branch Protection、安全掃描或測試檢查。
 
@@ -97,7 +97,7 @@
 
 | 安全嚴重度 | 對應待辦級別 | 定義與範例 | Merge 政策 |
 | :--- | :---: | :--- | :--- |
-| **Critical / High（嚴重／高危）** | **A 級** | 密鑰外洩、認證繞過、越權存取（IDOR/RBAC 漏洞）、SQL／命令／XSS 注入、路徑穿越、RCE、嚴重資料損毀風險 | **硬性阻斷（HARD BLOCK）**：無論 Gate 1 或 Gate 2 發現，必須修正並通過複審後先可繼續，不可豁免 |
+| **Critical / High（嚴重／高危）** | **A 級** | 密鑰外洩、認證繞過、越權存取（IDOR/RBAC 漏洞）、SQL／命令／XSS 注入、路徑穿越、RCE、嚴重資料損毀風險 | **硬性阻斷（HARD BLOCK）**：無論 Gate 1 或 Gate 2 發現，必須修正並通過複審後方可繼續，不可豁免 |
 | **Medium（中危）** | **B 級** | 缺少 Rate Limit、弱 Cookie／CORS 設定、過度暴露內部錯誤細節、中危依賴漏洞、缺少重要稽核記錄 | **預設阻斷（BLOCK）**：原則上於本 PR 修復；僅當 Developer 親自評估確認風險可控並於 [`DECISIONS.md`](DECISIONS.md) 簽核 Waiver 且於 [`To Do List.md`](To%20Do%20List.md) 建 `TD-XXX` 追蹤時方可放行 |
 | **Low / Hardening（低危／加固建議）** | **C / D / E 級** | 安全標頭微調、額外防禦性斷言、過期依賴整理、代碼可讀性加固 | **不阻斷 Merge（可追蹤放行）**：記錄為 `TD-XXX` 寫入 [`To Do List.md`](To%20Do%20List.md) 對應級別，由審查與 Developer 決定即場修或排期處理 |
 
@@ -109,7 +109,7 @@
 ### 安全審查報告（Gate 1 自審 / Gate 2 Independent Agent 1）
 - **審查階段**：[Gate 1 任務前哨自審 | Gate 2 獨立安全審查]
 - **目標分支 / Commit**：`<branch-name>` @ `<short-sha>`
-- **比對基準**：`origin/<MAIN_BRANCH>...HEAD`
+- **比對基準**：`origin/main...HEAD`（若尚未綁定遠端 `origin` 則以本地 `main` 為基準）
 - **已核對領域**：
   - [x] 領域 1：密鑰與紅線檔案
   - [x] 領域 2：認證、工作階段與授權

@@ -2,7 +2,7 @@
 
 - **對應待辦**：`TD-XXX`（優先級：`A / B / C / D / E`）
 - **對應計劃書**：`plans/<plan-file>.md`（或 `無`）
-- **來源分支**：`<type>/td-XXX-<slug>` → 目標分支：`<MAIN_BRANCH>`
+- **來源分支**：`<type>/td-XXX-<slug>` → 目標分支：`main`
 - **工作區模式**：
   - [ ] 一般 Task Branch（主工作區乾淨且無並發租約）
   - [ ] 獨立 Git Worktree（偵測到其他 Agent 正在修改檔案）
@@ -17,23 +17,23 @@
 
 ## 實測驗證證據（Verification Evidence）
 
-> 請貼上**親自執行**後嘅實際指令與真實輸出摘要（禁止未跑先勾）：
+> 請貼上**親自執行**後的實際指令與真實輸出摘要（禁止未跑先勾）：
 
 - [ ] `node scripts/verify-docs.mjs`：`<結果>`
-- [ ] `<TYPECHECK_CMD>`：`<結果>`
-- [ ] `<LINT_CMD>`：`<結果>`
-- [ ] `<BUILD_CMD>`：`<結果>`
-- [ ] `<TEST_CMD>`：`<結果（實測檔案數與通過數）>`
-- [ ] `<HEALTH_CHECK_CMD>`：`<結果>`
+- [ ] `node --check scripts/preflight-git.mjs`：`<結果>`
+- [ ] `node --check scripts/verify-docs.mjs`：`<結果>`
+- [ ] `node --check tests/baseline.test.mjs`：`<結果>`
+- [ ] `node --test tests/baseline.test.mjs`：`<結果（實測檔案數與通過數）>`
+- [ ] `node scripts/preflight-git.mjs --main main`：`<結果>`
 
 ---
 
 ## 治理與文件閉環（Documentation & Governance）
 
-- [ ] `changelog.md` 已只於最頂部新增版本條目（未改寫任何歷史條目）
+- [ ] `changelog.md` 已僅於最頂部新增版本條目（未改寫任何歷史條目）
 - [ ] `To Do List.md` 已將本項移至「已完成項目」最前（保留編號、級別、完成日期與版本號）
 - [ ] `DECISIONS.md` 已同步更新架構決定／預設／安全例外（如適用）
-- [ ] 已執行 `git status --short` 與 `git diff --cached --name-only`，確認無 `.env`、`*.key`、`*.db*`、`*.log`、`data/`、`dist/`、`.agent-locks/` 等紅線檔案
+- [ ] 已執行 `git status --short` 與 `git diff --cached --name-only`，確認無 `.env`、`*.key`、`*.db*`、`*.log`、`data/`、`dist/`、`.agent-locks/`、`.worktree-env.json` 等紅線檔案
 
 ---
 
@@ -64,4 +64,4 @@
 
 > **規則**：必須先集齊 Gate 1 + Gate 2 三個獨立 Agent 全部 `APPROVE`，再交由 Developer 確認。
 
-- [ ] **Developer 已確認無衝突且方案可行，正式批准 Merge 至 `<MAIN_BRANCH>`**
+- [ ] **Developer 已確認無衝突且方案可行，正式批准 Merge 至 `main`**

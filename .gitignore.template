@@ -50,8 +50,9 @@ tests/**/results/
 tests/**/test-results/
 tests/**/playwright-report/
 
-# 6. 多 Agent 並發工作租約目錄（不可納入 Git）
+# 6. 多 Agent 並發工作租約與 Worktree 環境目錄（不可納入 Git）
 .agent-locks/
+.worktree-env.json
 
 # 7. 作業系統、編輯器與終端誤產生暫存檔
 .DS_Store
