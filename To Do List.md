@@ -22,12 +22,6 @@
 
 ## 待辦項目（按優先次序排列）
 
-### [B] TD-007 — Gate 2 派工包 CLI 與測試
-- **原因**：TD-006 D2 明定本次為 docs-only；Gate 2 A／B 審查均指出 Gate 2 Review Packet 目前僅有文件層規範，尚無機器強制檢核。
-- **擬做方向**：將 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 之 Gate 2 Review Packet 從文件規範升級為可機器檢核的 CLI（例如 `gate2-packet`），並於 `tests/` 補齊對應覆蓋。
-- **風險註記**：與 TD-005 已合併的 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 路徑重疊，需重新劃定 Owned Paths。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ### [B] TD-012 — Gate 3 核准後合併前防漂移與衝突複檢機制（Post-Gate-3 Pre-Merge Conflict Guard）
 - **原因**：在 Gate 2 審查通過後至 Gate 3 實際執行 Merge 之間，若有其他並發 PR 先行合併至 `main`，直接合併可能導致文字衝突、編號重複或未經重測的語意回歸。
 - **擬做方向**：
@@ -47,6 +41,18 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [B] TD-007 — Gate 2 派工包 CLI（`gate2-packet`）與測試
+- **完成**：2026-12-14（v0.4.0）
+- **原因**：Gate 2 Review Packet 僅有文件層規範，無機器強制檢核；需升級為可驗證 CLI 以阻擋缺欄位、虛構證據、密鑰與外部連結。
+- **實際內容**：
+  1. 新增 [`scripts/gate2-packet.mjs`](scripts/gate2-packet.mjs)：`generate` 由租約＋git 產生標準派工包（缺證據標 `PENDING`）；`validate` 檢核 packet／report、重複標頭、40 碼 SHA、原始 patch、密鑰、外部連結（解碼後全域掃描並綁定本 repo）與 SECURITY 縮減重審。
+  2. [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 新增 `--gate2-packet`／`--gate2-kind`（fail-closed、錯誤脫敏）；[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 納入 `node --check` 與 `node --test`。
+  3. 同步 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) §2、[`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)、[`README.md`](README.md) 與 [`plans/00-handoff-index.md`](plans/00-handoff-index.md)。
+  4. [`tests/gate2-packet.test.mjs`](tests/gate2-packet.test.mjs) 18 項測試（含連結繞過、`--out` 範圍、ci-guard 整合）。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 317b829`；0 個 A／B 級。
+- **Gate 3 接受之 C/D/E 殘項**：`--no-strict` 對 report 分支無效、CI 未直接執行 `--gate2-packet`、fence 內裸 URL 豁免、全形標點假陽性、`plan: none` 可通過、`ci-guard` 靜態依賴 `redactSecret`。
+- **Plan**：[`plans/07-td-007-gate2-packet-plan.md`](plans/07-td-007-gate2-packet-plan.md)
 
 ### [A] TD-014 — Leader UI（零依賴本機 TUI：Developer 輸入／Leader 輸出／API Key 安全輸入）
 - **完成**：2026-12-14（v0.3.7）
