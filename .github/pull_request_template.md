@@ -1,5 +1,7 @@
 ## 任務資訊（Task Metadata）
 
+> **PR 標題規範（CI 強制檢查）**：Pull Request 標題必須以 `TD-XXX` 開頭，例如 `TD-005: <簡要摘要>`（多任務為 `TD-005 / TD-006: <摘要>`）。
+
 - **對應待辦**：`TD-XXX`（優先級：`A / B / C / D / E`）
 - **對應計劃書**：`plans/<plan-file>.md`（或 `無`）
 - **來源分支**：`<type>/td-XXX-<slug>` → 目標分支：`main`
@@ -20,7 +22,7 @@
 > 請貼上**親自執行**後的實際指令與真實輸出摘要（禁止未跑先勾）：
 
 - [ ] `node scripts/verify-docs.mjs --max-stale-days 90`：`<結果>`
-- [ ] `node scripts/ci-guard.mjs --base origin/main`：`<結果>`
+- [ ] `node scripts/ci-guard.mjs --base origin/main --pr-title "TD-XXX: <摘要>"`：`<結果>`
 - [ ] `node scripts/worktree-manager.mjs verify-scope --agent <agent-id> --main main`：`<結果>`
 - [ ] `node --check`（全部 `.mjs` 腳本與測試）：`<結果>`
 - [ ] `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：`<結果（實測檔案數與通過數）>`
@@ -30,6 +32,7 @@
 
 ## 治理與文件閉環（Documentation & Governance）
 
+- [ ] Pull Request 標題已以 `TD-XXX` 開頭（符合 CI 命名規範）
 - [ ] `AGENTS.md` 維持 `<= 120` 行（漸進式披露結構未被破壞）
 - [ ] `docs/agent-notes/*` 已視需要更新 `Scope Paths` 與 `Last Verified`（無過期筆記或已淘汰無用筆記）
 - [ ] `changelog.md` 已僅於最頂部新增版本條目（未改寫任何歷史條目）

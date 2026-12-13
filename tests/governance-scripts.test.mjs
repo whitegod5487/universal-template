@@ -28,7 +28,7 @@ import {
   verifyAgentScope,
 } from '../scripts/worktree-manager.mjs';
 import { verifyDocs } from '../scripts/verify-docs.mjs';
-import { runCiGuard } from '../scripts/ci-guard.mjs';
+import { checkPrTitle, runCiGuard } from '../scripts/ci-guard.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..');
@@ -385,4 +385,67 @@ test('ci-guard passes on real repo and blocks tracked redlines, secrets, and cha
   } finally {
     rmSync(sandboxDir, { recursive: true, force: true });
   }
+});
+
+test('ci-guard validates TD-XXX PR title convention and supports --pr-title-env safely', () => {
+  const validTitles = [
+    'TD-005',
+    'TD-005: Enforce PR naming',
+    'TD-005 — 新增規範',
+    'TD-005 - fix check',
+    'TD-005 / TD-006: Batch update',
+    'TD-1234 summary with space',
+  ];
+  for (const title of validTitles) {
+    const res = checkPrTitle(title);
+    assert.equal(res.ok, true, `Expected valid PR title '${title}', got: ${res.errors.join('; ')}`);
+    assert.equal(res.checked, true);
+  }
+
+  const invalidTitles = [
+    'feat(ci): add check (TD-005)',
+    'td-005: lowercase',
+    'TD-05: too short',
+    'TD-005:',
+    'TD-005extra',
+    'Update docs',
+    '',
+    'TD-005\ninjected',
+    '$(echo pwned)',
+  ];
+  for (const title of invalidTitles) {
+    const res = checkPrTitle(title);
+    assert.equal(res.ok, false, `Expected invalid PR title '${title}' to fail`);
+    assert.equal(res.checked, true);
+  }
+
+  const omitted = runCiGuard({ repoRoot: REPO_ROOT });
+  assert.equal(omitted.prTitleCheck.checked, false);
+  assert.equal(omitted.prTitleCheck.ok, true);
+
+  const cliPass = execFileSync(
+    process.execPath,
+    ['scripts/ci-guard.mjs', '--pr-title-env', 'TEST_PR_TITLE'],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, TEST_PR_TITLE: 'TD-005: Valid PR title via env' },
+      shell: false,
+    },
+  );
+  assert.match(cliPass, /prTitleChecked=true/);
+
+  assert.throws(() => {
+    execFileSync(
+      process.execPath,
+      ['scripts/ci-guard.mjs', '--pr-title-env', 'TEST_PR_TITLE'],
+      {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, TEST_PR_TITLE: 'feat: missing td prefix' },
+        shell: false,
+      },
+    );
+  });
 });

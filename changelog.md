@@ -5,6 +5,29 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.2.1 — 2026-12-13（Pull Request `TD-XXX` 標題命名規範與 CI 自動檢核 — TD-005）
+
+導入 Pull Request 標題強制以 `TD-XXX` 命名之規範與 CI 自動化檢核，讓所有 PR 標題與待辦編號保持可追溯的一致關聯。
+
+### 新增（Added）
+
+- [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs)、[`plans/03-td-005-pr-title-convention-plan.md`](plans/03-td-005-pr-title-convention-plan.md)：新增 `PR_TITLE_RE`、`checkPrTitle`、`--pr-title` 與 `--pr-title-env` 檢查與實作計劃書。
+
+### 變更（Changed）
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：`pull_request` 加入 `types: [opened, synchronize, reopened, edited]`，並透過 `env: PR_TITLE` 傳入 `ci-guard.mjs --pr-title-env PR_TITLE` 自動檢核 PR 標題。
+- [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`.github/pull_request_template.md`](.github/pull_request_template.md)、[`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md)、[`To Do List.md`](To%20Do%20List.md)、[`plans/00-handoff-index.md`](plans/00-handoff-index.md)、[`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)：補齊 PR 標題 `TD-XXX` 規範、範本提示、CI 排錯指南及 9 項測試覆蓋。
+
+### 安全（Security）
+
+- 嚴格遵守 [`SECURITY.md`](SECURITY.md) 領域 7：`github.event.pull_request.title` 僅經 `env: PR_TITLE` 傳遞並由 `--pr-title-env` 讀取，完全禁止直接拼接進 `run:` Shell 指令。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：通過（`[docs] DOCS_VERIFY_OK (v0.2.1)`）。
+- `node scripts/ci-guard.mjs --base origin/main --pr-title "TD-005: Enforce Pull Request TD-XXX naming convention and CI check"`：通過（`CI_GUARD_OK`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：9 項測試全數通過。
+
 ## v0.2.0 — 2026-12-13（六大 Harness 治理機制升級 — TD-002）
 
 全面升級 `universal-template` 多 Agent 協作與防漂移架構，落地多 Worktree 並行與資源隔離、Leader-Worker 主從編排控制、[`AGENTS.md`](AGENTS.md) 漸進式披露、防漂移專案記憶、CI 安全守衛與自動化文檔防腐機制。
