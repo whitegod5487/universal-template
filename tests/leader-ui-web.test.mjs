@@ -66,6 +66,8 @@ test('leader-web serves HTML only with the session token', async () => {
   const html = await ok.text();
   assert.match(html, /Leader UI/);
   assert.match(html, /<meta name="leader-token"/);
+  assert.match(html, /僅隨單次請求送到本機 127\.0\.0\.1/);
+  assert.ok(!html.includes('不會送到任何伺服器'), 'UI copy must not claim the key never leaves the browser');
 });
 
 test('leader-web status endpoint requires token and returns summary', async () => {

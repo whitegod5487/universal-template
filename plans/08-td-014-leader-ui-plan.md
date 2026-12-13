@@ -94,6 +94,8 @@
 - 終端 scrollback 無法清除，文件已提醒。
 - Web 變體須手動啟動且終端保持開啟；含 token 的 URL 等同授權憑證，洩漏即需重啟輪替。
 - Web 變體未提供多使用者、持久化或遠端存取能力；`/app.js`、`/style.css` 為公開靜態資源（不含 token 或密鑰）。
+- `/api/report` 目前僅作為受 token 保護的 API 契約，前端未提供入口，屬 D 級殘項。
+- `v0.3.9` changelog、`To Do List.md`（TD-014 v0.3.9 註記）與 `plans/00-handoff-index.md` 狀態更新，於 Gate 3 批准後由 Leader 於收尾 commit 補上；本 PR 不含，避免「文件先寫完成」。
 
 ---
 
@@ -133,5 +135,5 @@
 ### 8.4 驗收
 
 - `node --test tests/leader-ui-web.test.mjs` 全數通過（token 閘門、非本機 Host/Origin 403、CSP 覆蓋、413、JSON 錯誤脫敏、輸入密鑰脫敏、子程序環境過濾、token 轉義、埠驗證、空 token 拒絕）。
-- CLI 啟動後可用瀏覽器完成「Developer 輸入 → Leader 輸出」，`Ctrl+C` 可正常關閉。
+- 驗收條件（尚未自動化）：CLI 啟動後可以瀏覽器完成「Developer 輸入 → Leader 輸出」，`Ctrl+C` 可正常關閉；`--open` 開窗需人工確認。
 - `ci-guard`、`verify-docs --strict`、`verify-scope` 通過；`git diff --check` 無空白錯誤。

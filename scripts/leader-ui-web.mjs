@@ -154,7 +154,7 @@ function html(token) {
     <div class="row">
       <button id="send">送出（Ctrl+Enter）</button>
     </div>
-    <p class="hint">MVP 不呼叫外部 LLM；Leader 輸出為固定六欄位模板。Key 只用於輸出脫敏，不會送到任何伺服器。</p>
+    <p class="hint">MVP 不呼叫外部 LLM；Leader 輸出為固定六欄位模板。Key 僅隨單次請求送到本機 127.0.0.1 作輸出脫敏，不落檔、不寫日誌。</p>
   </section>
 </main>
 <script src="/app.js"></script>

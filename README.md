@@ -83,16 +83,21 @@ node scripts/ci-guard.mjs --base origin/main
 node scripts/leader-ui.mjs --help
 node scripts/leader-ui.mjs --prompt-key
 node scripts/leader-ui-web.mjs --open
+node scripts/leader-ui-web.mjs --port 4317
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
 node --check scripts/leader-ui.mjs
+node --check scripts/leader-ui-web.mjs
 node --check tests/baseline.test.mjs
 node --check tests/governance-scripts.test.mjs
 node --check tests/leader-ui.test.mjs
-node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs
+node --check tests/leader-ui-web.test.mjs
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs tests/leader-ui-web.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```
 
-> Leader UI 的 API Key 為可選（MVP 不連網）。若要輸入，建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。
+> Leader UI 的 API Key 為可選（MVP 不連網）。TUI 建議用 `--prompt-key`（隱藏輸入）或環境變數；`cmd.exe` 的 `set /p` 會回顯字元，請避免在共用終端貼上真實 Key。
+>
+> Web UI（`node scripts/leader-ui-web.mjs`）僅綁 `127.0.0.1`，啟動時會印出含**一次性 session token** 的 URL；該 URL 等同授權憑證，請勿分享或貼入任何紀錄，重啟即自動輪替。Web UI 的 Key 只隨單次請求送到本機伺服器作輸出脫敏，不落檔、不寫日誌；`--open`（Windows `cmd /c start`）尚未納入自動測試，請以人工確認開窗結果。
