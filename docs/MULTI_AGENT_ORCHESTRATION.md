@@ -222,7 +222,7 @@ Relay Request：
 
 ### 6.6 重審規則
 
-任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並在報告中記錄理由。重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
+任何 `BLOCK` 後的修正，預設由三位審查員對最終狀態重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並在報告中記錄理由。該縮減須由 Developer 明確指示並記錄於 Gate 3 報告與 `DECISIONS.md`，附批准連結；未記錄者視為無效，仍須全員重審。重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
 
 ---
 

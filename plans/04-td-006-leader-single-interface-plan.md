@@ -7,7 +7,7 @@
 > **紅線提醒**：
 > - 嚴禁直接於 `main` 修改或提交；本計畫僅可在獨立 Worktree／任務分支執行。
 > - 本計畫為 **docs-only**：嚴禁修改 `SECURITY.md`、`scripts/`、`tests/`、`.github/`。
-> - TD-005 正在同倉庫修改 `.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs` 與共用治理檔；本計畫不得碰觸上述 TD-005 專屬檔案。
+> - TD-005 已於 `v0.2.1`（`1c706c9`）合併；本任務仍不得修改其專屬檔案（`.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs`）。
 > - 嚴禁改寫 `changelog.md` 既有歷史版本（`v0.2.0`、`v0.1.1`、`v0.1.0`），僅可於最頂部新增 `v0.3.0`。
 > - 未集齊 Gate 1＋Gate 2 三獨立 `APPROVE`＋Gate 3 Developer 批准前，禁止 Merge。
 
@@ -77,7 +77,7 @@
 
 - 任何 `scripts/*.mjs`、`tests/*.test.mjs`、`.github/workflows/*.yml`、`.github/pull_request_template.md`。
 - `SECURITY.md`（安全審查領域與分級不變）。
-- `docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`（TD-005 正在修改；本計畫僅在文字中引用，不落檔修改）。
+- `docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`（TD-005 已於 `v0.2.1`（`1c706c9`）合併；本任務仍不得修改其專屬檔案，僅在文字中引用）。
 - `docs/agent-notes/INDEX.md` 與任何新主題筆記。
 - 資料庫 schema、API 契約、認證／授權、權限模型、CI 安全政策。
 - 任何「Leader 直接寫碼」、「Worker 自行建立新租約」、「省略 Gate 2／Gate 3」的例外。
@@ -363,7 +363,7 @@ Relay Request：
 
 ## 5. 邊界條件與衝突風險（Edge Cases & Conflict Surface — Agent 2 必查）
 
-- **TD-005 並發衝突**：TD-005 正在 `feat/td-005-pr-title-convention` 修改 `.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs`，並持有 `plans/00-handoff-index.md`、`To Do List.md`、`changelog.md` 租約。TD-006 與 TD-005 在後三個共用治理檔有**語意衝突**（兩者都會新增条目／移動待辦），必須由 Leader 安排 Wave 順序：
+- **TD-005 並發衝突**：TD-005 已於 `v0.2.1`（`1c706c9`）合併；本任務仍不得修改其專屬檔案（`.github/workflows/ci.yml`、`.github/pull_request_template.md`、`docs/GITHUB_WORKFLOW.md`、`docs/CI_PIPELINE.md`、`scripts/ci-guard.mjs`、`tests/governance-scripts.test.mjs`）。TD-006 係於 ff 同步至 `1c706c9` 後落檔，無並發檔案衝突；Wave 順序如下：
   - 建議 TD-005 先合併（`v0.2.1`），TD-006 再 rebase `origin/main` 後以 `v0.3.0` 收斂。
   - 若 TD-006 先合併，TD-005 必須改為 `v0.3.1`，並重新編號其計畫（若仍為 `03`）。
 - **計畫序號碰撞**：TD-005 已使用 `plans/03-td-005-...`；本計畫改用 `plans/04-td-006-...`。Agent 2 必須確認 `plans/` 無兩個 `03-*` 或重複序號。
@@ -459,7 +459,7 @@ findstr /C:"ADR-005" DECISIONS.md
 | D4 | Agent-to-Agent 接力由誰建立子租約？ | 只有 Leader 可建立；Worker 只能提出 `Relay Request`。 | 若允許 Worker 自行建立，會增加權限擴散與範圍重疊風險，不建議。 |
 | D5 | Gate 2 `BLOCK` 後重審範圍？ | 三位審查員對最終狀態全部重審；最多三次，之後升級 Developer。 | 若只重審受影響角色，需 Developer 書面批准並記錄理由。 |
 | D6 | 版本與合併順序？ | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`。 | 若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號。 |
-| D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 `.github/pull_request_template.md`？ | 本計畫不改，避免與 TD-005 衝突；待 TD-005 合併後由 Leader 決定是否另開 docs 任務。 | 若必須同步，需等 TD-005 完成並重新劃定 Owned Paths。 |
+| D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 `.github/pull_request_template.md`？ | TD-005 已合併，Leader 可另開 docs 任務處理（維持本任務不改 GITHUB_WORKFLOW.md）。 | 若必須同步，需另開 docs 任務並重新劃定 Owned Paths。 |
 | D8 | 是否新增 `docs/agent-notes/leader-orchestration.md`？ | 不新增；Tier 1 手冊已是單一真相，避免重複。 | 若實作後發現高頻陷阱，再依 `DOC_GOVERNANCE.md` 新增筆記並更新 `INDEX.md`。 |
 
 ---

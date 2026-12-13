@@ -85,7 +85,7 @@ reviewed_sha: <本次審查的 head SHA>
 ## 5. `BLOCK` 重審與升級
 
 1. `BLOCK` 後由原 Worker 修正；修正完成後重跑 Gate 1 與 `verify-scope`，再依 [`MULTI_AGENT_ORCHESTRATION.md`](MULTI_AGENT_ORCHESTRATION.md) 第 6.5 節重新派工。
-2. 重審預設由三位審查員對最終狀態全部重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並在報告中記錄理由。
+2. 重審預設由三位審查員對最終狀態全部重新審查；若 Developer 明確批准縮減，方可只重審受影響角色，並在報告中記錄理由。該縮減須由 Developer 明確指示並記錄於 Gate 3 報告與 `DECISIONS.md`，附批准連結；未記錄者視為無效，仍須全員重審。
 3. 重審必須引用前次 finding ID，逐條標記 `FIXED`／`NOT FIXED`／`REGRESSED`。
 4. 同一任務連續三次 `BLOCK`，Leader 必須升級 Developer，附三個審查員的證據與建議選項（繼續、拆分、降級範圍、放棄）；Leader 不得無限期重試。
 
