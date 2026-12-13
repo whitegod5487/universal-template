@@ -7,7 +7,7 @@
 ## 六大核心治理能力（Harness Architecture）
 
 1. **多 Worktree 並行與資源隔離**：開工前透過 [`scripts/preflight-git.mjs`](scripts/preflight-git.mjs) 檢查並發狀態；使用 [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) 自動建立獨立 Worktree、阻斷重複任務／分支碰撞、分配專屬 Slot 與連接埠偏移（`.worktree-env.json`），並提供未提交變更清理保護。
-2. **Leader-Worker 多 Agent 編排**：Leader 常駐乾淨 `main` 控制平面進行 Wave 排程與互斥 `ownedPaths` 劃分；Worker 於各自 Worktree 並行開發並透過 `brief`、`checkpoint` 與 `verify-scope` 受控交付；Leader 透過 `status` 監控 `N×N` `git merge-tree` 交叉衝突矩陣（見 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)）。
+2. **Leader-Worker 多 Agent 編排與 Developer 單一互動介面**：Developer 只與 Leader 互動；Leader 純協調不寫業務碼，以 Cut & Dispatch 契約拆派多任務並劃分互斥 `ownedPaths`；Worker 於各自 Worktree 並行開發並透過 `brief`、`checkpoint` 與 `verify-scope` 受控交付；Gate 1 完成後 Leader 自動調度三個全新上下文審查 Agent 完成 Gate 2，彙整三份獨立報告後呈交 Gate 3（見 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) 與 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)）。
 3. **`AGENTS.md` 三層漸進式披露**：根目錄 [`AGENTS.md`](AGENTS.md) 精簡為 `<= 120` 行之 Tier 0 路由憲章，僅於觸發對應情境時按需載入 Tier 1 階段手冊與 Tier 2 記憶，避免上下文膨脹與規則重複。
 4. **防漂移專案記憶與 60 秒冷啟動**：透過 [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md) 鎖定專案 Non-Goals 與核心不變量，搭配 [`docs/agent-notes/INDEX.md`](docs/agent-notes/INDEX.md) 與綁定 `Scope Paths`／`Last Verified` 的主題筆記，確保新開 Agent 快速接手且不偏移設計目標。
 5. **CI 自動化安全與歷史守衛**：[`.github/workflows/ci.yml`](.github/workflows/ci.yml)（最小權限 ＋ 40 字元 SHA 釘選）結合 [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) 自動攔截紅線檔案、高風險密鑰特徵與 `changelog.md` 歷史竄改。
@@ -19,14 +19,16 @@
 
 ```mermaid
 flowchart TD
-    L["Leader Agent (主工作區 main 控制平面)<br/>讀取 AGENTS.md + PROJECT_CONTEXT.md"] --> W["worktree-manager create --paths ...<br/>建立獨立 Worktree + Slot/Port + 租約"]
+    D["Developer（人類）<br/>需求輸入 / 決策裁決 / Gate 3 批准"] -->|需求| L["Leader Agent（主工作區 main 控制平面）<br/>唯一互動窗口 / 純協調不寫碼"]
+    L -->|Cut & Dispatch 派工包| W["worktree-manager create --paths ...<br/>建立獨立 Worktree + Slot/Port + 租約"]
     W --> WK["Worker Agent 冷啟動 (brief)<br/>僅於 ownedPaths 內實作與測試"]
     WK --> G1["verify-scope + Gate 1 安全自審<br/>checkpoint --status ready_for_review"]
-    G1 --> ST["Leader status：N×N merge-tree 預檢 + CI 執行"]
-    ST --> G2["Gate 2：三個全新上下文獨立審查 Agent<br/>(安全 / 衝突與測試 / 目標與防漂移)"]
+    G1 -->|自動調度| G2["Gate 2：三個全新上下文獨立審查 Agent<br/>(安全 / 衝突與測試 / 目標與防漂移)"]
     G2 -- "任一 BLOCK" --> WK
-    G2 -- "全數 APPROVE" --> G3["Gate 3：Developer 明確批准 Merge"]
+    G2 -- "全數 APPROVE" --> SUM["Leader 彙整三份獨立報告"]
+    SUM --> G3["Gate 3：Developer 明確批准 Merge"]
     G3 --> CL["合併至 main、cleanup --delete-branch、gc"]
+    CL --> D
 ```
 
 ---
@@ -37,9 +39,9 @@ flowchart TD
 | :--- | :--- |
 | [`AGENTS.md`](AGENTS.md) | Tier 0 常駐路由憲章（`<= 120` 行）：誠實原則、紅線清單、情境觸發路由表與指令速查 |
 | [`SECURITY.md`](SECURITY.md) | 獨立安全政策、七大安全審查清單、紅線檔案清單、嚴重度分級與標準審查報告範本 |
-| [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) | Leader-Worker 主從編排手冊、Wave 排程、狀態機、越界升級與提示詞範本 |
+| [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) | Leader 單一互動介面、Cut & Dispatch 契約、Wave 排程、高信噪比彙報、接力協議、Gate 2 自動調度與提示詞範本 |
 | [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md) | GitHub Branch Protection、分支命名、Worktree 隔離操作與 PR Merge 流程 |
-| [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) | Gate 1 自審與 Gate 2 三獨立審查 Agent（安全／衝突／目標防漂移）專用提示詞與彙整報告 |
+| [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) | Gate 1 自審、Gate 2 派工包、三獨立審查 Agent（安全／衝突／目標防漂移）、`BLOCK` 重審與反提示注入指引 |
 | [`docs/CI_PIPELINE.md`](docs/CI_PIPELINE.md) | GitHub Actions CI 雙關卡架構、Branch Protection 設定與失敗排錯手冊 |
 | [`docs/DOC_GOVERNANCE.md`](docs/DOC_GOVERNANCE.md) | 漸進式披露行數預算、單一真相邊界與文檔防腐化規則 |
 | [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md) | 全局防漂移錨點（`<= 100` 行）：專案定位、Non-Goals、Core Invariants 與 60 秒冷啟動動線 |

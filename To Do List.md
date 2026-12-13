@@ -22,14 +22,6 @@
 
 ## 待辦項目（按優先次序排列）
 
-### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
-- **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務（Multitasking），降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
-- **擬做方向**：
-  1. 強化 **Leader 純協調鐵律**：明訂 Leader 作為 Developer 的單一互動 UI／對外窗口，**嚴禁親自撰寫業務程式碼**，專責將多項需求切分（Cut & Dispatch）給不同 Worker Agent 於各自 Worktree 並行執行。
-  2. 建立 **高信噪比彙報與決策升級協議**：Leader 負責與各 Agent 溝通協調進度與排除阻塞，僅向 Developer 呈現關鍵里程碑摘要、必須由人類拍板的架構／風險決策及最終 Gate 3 確認，過濾瑣碎實作細節。
-  3. 建立 **Agent-to-Agent 協作與自動調度 Gate 2 機制**：規範 Agent 在需要專責協助時可主動指派／協調其他 Agent 接力處理子任務，並於完成實作與 Gate 1 後自動喚起並協調三個獨立審查 Agent 完成 Gate 2 驗證，最終統一交回 Leader 呈報 Developer。
-- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
-
 ### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
 - **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
 - **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
@@ -40,6 +32,15 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
+- **完成**：2026-12-13（v0.3.0，待 Gate 2／Gate 3 批准）
+- **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務，降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
+- **實際內容**：
+  1. 於 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) 建立 Leader 單一互動介面與純協調鐵律、Cut & Dispatch 契約、高信噪比彙報、Relay Request 接力協議與 Gate 2 自動調度流程。
+  2. 於 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 新增 Gate 2 派工包規格、審查員獨立性檢核、統一回報 schema、`BLOCK` 重審／三次升級與反提示注入證據衛生。
+  3. 同步更新 [`AGENTS.md`](AGENTS.md)、[`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)、[`plans/_template-plan.md`](plans/_template-plan.md)、[`DECISIONS.md`](DECISIONS.md)（`ADR-005` 與 D1–D8）、[`README.md`](README.md) 與 [`plans/00-handoff-index.md`](plans/00-handoff-index.md)。
+- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
 
 ### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
 - **完成**：2026-12-14（v0.2.2）

@@ -12,6 +12,7 @@
 | `01` | `TD-001` | [`01-td-001-project-init-plan.md`](01-td-001-project-init-plan.md) | `chore/td-001-init` | 已完成（已合併至 `main`） |
 | `02` | `TD-002` | [`02-td-002-harness-governance-v2-plan.md`](02-td-002-harness-governance-v2-plan.md) | `feat/td-002-harness-governance-v2` | 已完成（已合併至 `main`） |
 | `03` | `TD-005` | [`03-td-005-pr-title-convention-plan.md`](03-td-005-pr-title-convention-plan.md) | `feat/td-005-pr-title-convention` | 已完成（待 Merge Gate） |
+| `04` | `TD-006` | [`04-td-006-leader-single-interface-plan.md`](04-td-006-leader-single-interface-plan.md) | `docs/td-006-leader-single-interface` | 實作完成，待 Gate 2 三獨立審查／Gate 3（docs-only） |
 
 ---
 

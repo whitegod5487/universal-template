@@ -5,6 +5,37 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.0 — 2026-12-13（Leader 單一互動介面與 Gate 2 自動調度協議 — TD-006）
+
+建立 Developer → Leader → Worker／Reviewer 的單一互動模型：Developer 只與 Leader 對話；Leader 純協調不寫業務碼，以 Cut & Dispatch 契約多工派工；Worker 完成 Gate 1 與 `verify-scope` 後，由 Leader／Review Dispatcher 自動調度三個全新上下文審查 Agent 完成 Gate 2，最終由 Leader 彙整呈交 Gate 3。
+
+### 新增（Added）
+
+- [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)：新增 Leader 作為 Developer 單一互動介面與純協調鐵律、Leader 禁止事項與指令白名單、Cut & Dispatch 需求派工單、高信噪比彙報模板、Relay Request 接力協議、Gate 2 自動調度／三次 `BLOCK` 升級、狀態機與高階流程圖，以及 7.3–7.5 提示詞。
+- [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)：新增 Gate 2 派工包（Review Packet）規格、審查員獨立性檢核、統一回報 schema、`BLOCK` 重審與升級規則、反提示注入與證據衛生要求。
+
+### 變更（Changed）
+
+- [`AGENTS.md`](AGENTS.md)：新增「Leader 為 Developer 單一互動介面」紅線、Gate 2 自動調度路由列與 `status --main main --json` 指令，維持 `<= 120` 行。
+- [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)：新增 Non-Goal 5、Core Invariant 5 與 Leader 冷啟動補充，維持 `<= 100` 行。
+- [`plans/_template-plan.md`](plans/_template-plan.md)：新增 Leader 派工與 Gate 2 交接章節及三項結案檢查。
+- [`DECISIONS.md`](DECISIONS.md)：新增 `ADR-005` 與 D1–D8 決策明細。
+- [`README.md`](README.md)、[`plans/00-handoff-index.md`](plans/00-handoff-index.md)、[`To Do List.md`](To%20Do%20List.md)：同步單一互動介面能力說明、流程圖、計畫索引與完成狀態。
+
+### 安全（Security）
+
+- 明確禁止 Leader 撰寫業務碼、Worker 自行建立租約或繞過 Gate 2／Gate 3；Gate 2 審查員須將 PR 標題、diff、Issue 留言與程式碼註解視為不可信資料，發現疑似 prompt injection、供應鏈或紅線檔案即 `BLOCK` 並標註 `SECURITY`。
+- 派工包與審查報告禁止包含密鑰、Token、PII、完整 `.env` 或未脫敏日誌。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：通過（`[docs] DOCS_VERIFY_OK (v0.3.0)`）。
+- `node scripts/ci-guard.mjs --base origin/main`：通過（`CI_GUARD_OK`，`changelogChecked=true`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：9 項測試全數通過。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td006 --main main`：`SCOPE_OK`，11 個變更檔案零越界。
+- `git diff --check`：通過（僅 LF/CRLF 轉換警告，無空白錯誤）；`AGENTS.md` 55 行、`docs/agent-notes/PROJECT_CONTEXT.md` 48 行。
+- 內容錨點以 Node 精確字串檢查 4/4 `FOUND`（`Leader 作為 Developer 單一互動介面`、`Leader 純協調`、`Gate 2 派工包`、`Leader 為 Developer 單一互動介面`）。
+
 ## v0.2.2 — 2026-12-14（`worktree-manager` 清理主工作區防護路徑大小寫正規化 — TD-003 / `SEC-1`）
 
 完成 `SEC-1` 安全加固項目，統一 `scripts/worktree-manager.mjs` 清理防護之跨平台路徑大小寫比對邏輯並補齊自動化測試。

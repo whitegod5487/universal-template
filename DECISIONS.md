@@ -24,6 +24,22 @@
 | ADR-002 | 2026-12-13 | `TD-001` 專案實體化與零依賴 Node.js 跨平台驗證基線 | 將 `universal-template` 全庫佔位符實體化（主分支 `main`），並採用 Node.js 內建 `node --check` 與 `node --test` 建立零第三方依賴基線測試，規避 Windows PowerShell ExecutionPolicy 對 `npm.ps1` 之限制。 | 零供應鏈依賴且於 Windows／Linux 均可直接執行；若日後引入 TypeScript 或外部工具，可再擴充對應檢查指令。 |
 | ADR-003 | 2026-12-13 | `AGENTS.md` 三層漸進式披露與防漂移專案記憶架構 | 將 `AGENTS.md` 精簡為 `<= 120` 行 Tier 0 路由憲章，詳細規範下放至 Tier 1 手冊；並建立 `docs/agent-notes/PROJECT_CONTEXT.md`（Non-Goals 與 Core Invariants）及綁定 `Scope Paths`／`Last Verified` 的主題記憶，以 `verify-docs.mjs` 自動守護容量與新鮮度。 | 若過期天數設太短會增加維護成本，故預設 90 天；回滾僅需調整 `verify-docs.mjs` 檢查上限或回復單一檔案架構。 |
 | ADR-004 | 2026-12-13 | Leader-Worker 多 Worktree 編排、`ownedPaths` 範圍守衛與 CI 防腐自動化 | 主工作區固定由 Leader 保持乾淨 `main` 控制平面，Worker 全數於獨立 Worktree（具專屬 Slot 與連接埠偏移 `.worktree-env.json`）並行開發；透過 `worktree-manager.mjs` 實作 `brief`/`checkpoint`/`verify-scope`/`status`（含 `N×N` `git merge-tree` 衝突矩陣），並以最小權限＋SHA 釘選的 `.github/workflows/ci.yml` 與 `ci-guard.mjs` 強制把關。 | 全套為零依賴 CLI，不引入守護程序風險；若需暫停範圍強制卡控可不傳 `--paths`，回滾可直接移除 CI workflow 與新腳本。 |
+| ADR-005 | 2026-12-13 | Leader 作為 Developer 單一互動介面與 Gate 2 自動調度協議（`TD-006`） | Developer 只與 Leader 互動；Leader 禁止撰寫業務碼；所有任務以 Cut & Dispatch 契約派工；Worker 完成 Gate 1＋`verify-scope` 後由 Leader／Review Dispatcher 自動派三個全新上下文獨立審查員；三份 `APPROVE` 後才呈交 Gate 3，Developer 保留最終 Merge 權。 | 降低 Developer 認知負擔、避免多 Agent 範圍重疊並確保實作與審查自動銜接；風險為 Leader 成為瓶頸、彙報過度壓縮與 Dispatcher 界線模糊，以固定模板、三份獨立報告與 Gate 3 人類批准緩解。回滾僅需反轉本 ADR 與相關手冊段落，無資料遷移。 |
+
+### ADR-005 決策明細（`TD-006` / D1–D8）
+
+| 編號 | 決策點 | 最終選項 |
+| :--- | :--- | :--- |
+| D1 | 計畫序號 | 使用 [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)；`03` 保留給 TD-005（目前尚無計畫檔）。 |
+| D2 | 是否新增 CLI 產生派工包 | 本計畫維持 docs-only；以標準模板＋`status --json`＋既有 `verify-scope` 落地，不新增 `scripts/` 或測試。 |
+| D3 | 是否由腳本直接 spawn 三個審查 Agent | 否；定義為 Leader／Dispatcher 依標準派工包自動調度，由 Agent 平台建立三個全新上下文。 |
+| D4 | Agent-to-Agent 接力由誰建立子租約 | 只有 Leader 可建立；Worker 僅能提出 `Relay Request`。 |
+| D5 | Gate 2 `BLOCK` 重審範圍與上限 | 三位審查員對最終狀態全部重審；同一任務最多三次，之後升級 Developer。 |
+| D6 | 版本與合併順序 | 假設 TD-005 先合併（`v0.2.1`），TD-006 使用 `v0.3.0`；若 TD-006 先合併，TD-005 需改為 `v0.3.1` 並重編計畫序號。 |
+| D7 | 是否同步修改 `docs/GITHUB_WORKFLOW.md` 與 PR 範本 | 本任務不動，避免與 TD-005 衝突；待 TD-005 合併後由 Leader 決定是否另開 docs 任務。 |
+| D8 | 是否新增 `docs/agent-notes/leader-orchestration.md` | 不新增；Tier 1 手冊為單一真相，避免重複與記憶漂移。 |
+
+> 上述決策已同步至 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`AGENTS.md`](AGENTS.md) 與 [`docs/agent-notes/PROJECT_CONTEXT.md`](docs/agent-notes/PROJECT_CONTEXT.md)。
 
 ---
 

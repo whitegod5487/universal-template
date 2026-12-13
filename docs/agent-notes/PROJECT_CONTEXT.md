@@ -23,6 +23,7 @@
 2. **嚴禁把治理腳本改成網路服務或常駐守護程序**：所有協調工具一律維持確定性、一次性 CLI（exit code 明確、支援 `--json`）。
 3. **嚴禁於主工作區直接開發業務程式碼**：主工作區固定為 Leader 控制平面（維持乾淨 `main`），所有多任務修改一律於獨立 Worktree 執行。
 4. **嚴禁越權跨模組「順手重構」**：Worker 僅得修改核准之 `ownedPaths`；遇跨界需求必須以 `checkpoint --status blocked` 回報 Leader，不可私自改動邊界外檔案。
+5. **嚴禁 Leader 越界寫碼或省略審查**：Leader 不得親自撰寫業務程式碼；不得以「趕進度」為由省略 Gate 2 或 Gate 3；不得把 Worker 原始日誌直接丟給 Developer。
 
 ---
 
@@ -32,6 +33,7 @@
 2. **命令與路徑安全不變量**：所有 Git 呼叫必須使用 `execFileSync('git', args, { shell: false })` 與參數白名單，路徑必須經 `path.resolve` + `path.relative` 防越界驗證。
 3. **歷史與編號不變量**：[`changelog.md`](../../changelog.md) 既成版本條目絕對不可修改（僅能於頂部追加）；[`To Do List.md`](../../To%20Do%20List.md) `TD-XXX` 永不重用且「待辦項目」嚴格按 `A → B → C → D → E` 排序。
 4. **審查鐵律**：所有合併至 `main` 的改動必須通過 Gate 1 自審、Gate 2 三個獨立審查 Agent `APPROVE` 及 Gate 3 Developer 明確批准。
+5. **單一窗口與自動 Gate 2**：Developer 只與 Leader 互動；Leader 是唯一派工與彙報窗口；Worker 完成 Gate 1＋`verify-scope` 後進入 `ready_for_review`，由 Leader／Dispatcher 自動派三個全新上下文審查員；三份 `APPROVE` 後才可呈交 Gate 3。
 
 ---
 
@@ -42,4 +44,5 @@
 3. **步驟 3（取得派工／斷點包）**：
    - 若接手現有 Worktree 任務：執行 `node scripts/worktree-manager.mjs brief --agent <agent-id>`，並僅讀取輸出的 `matchedPlan`（鎖定 `Owned Paths` 與 `Out-of-Scope`）。
    - 若領取新任務：依 [`docs/GITHUB_WORKFLOW.md`](../GITHUB_WORKFLOW.md) 執行 `preflight-git.mjs` 或由 Leader 以 `worktree-manager.mjs create` 建立專屬 Worktree。
+   - 若為 Leader 且同時接手多任務：先讀 Cut & Dispatch 契約（[`docs/MULTI_AGENT_ORCHESTRATION.md`](../MULTI_AGENT_ORCHESTRATION.md) 第 2.1 節）並執行 `node scripts/worktree-manager.mjs status --main main --json`，再決定 Wave。
 4. **步驟 4（按需載入筆記）**：依自己修改的檔案路徑查閱 [`docs/agent-notes/INDEX.md`](INDEX.md)，**僅讀取與任務路徑重疊的主題筆記**，禁止全量預載無關筆記。
