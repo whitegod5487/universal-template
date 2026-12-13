@@ -223,27 +223,63 @@ export function parsePacket(text) {
   return fields;
 }
 
-function findLinks(text) {
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  colon: ':',
+  sol: '/',
+  period: '.',
+  commat: '@',
+  quest: '?',
+  equals: '=',
+};
+
+/** 解碼實體與反斜線轉義，避免 `javascript&#58;`、`https\\://` 之類繞過。 */
+export function decodeEntities(text) {
+  return String(text)
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&([a-z]+);/gi, (match, name) => NAMED_ENTITIES[name.toLowerCase()] ?? match)
+    .replace(/\\([/:])/g, '$1');
+}
+
+function collectLinks(text, { includeBare }) {
   const links = new Set();
-  for (const match of String(text).matchAll(/\]\(\s*<?([^)>\s]+)>?\s*\)/g)) links.add(match[1]);
-  for (const match of String(text).matchAll(/href\s*=\s*["']([^"']+)["']/gi)) links.add(match[1]);
-  for (const match of String(text).matchAll(/(?:^|[\s(])((?:https?:)?\/\/[^\s)]+|www\.[^\s)]+)/gi)) {
-    links.add(match[1]);
-  }
-  for (const match of String(text).matchAll(/<((?:https?:\/\/|mailto:|javascript:|data:|vbscript:|file:)[^>\s]+)>/gi)) {
-    links.add(match[1]);
-  }
-  for (const match of String(text).matchAll(/\b(?:javascript|data|vbscript|file|mailto):[^\s)]+/gi)) {
-    links.add(match[0]);
+  const push = (value) => {
+    if (value) links.add(value);
+  };
+  for (const match of String(text).matchAll(/\]\(\s*<?([^)>\s]+)>?\s*\)/g)) push(match[1]);
+  for (const match of String(text).matchAll(/^\[[^\]]+\]:\s*(\S+)\s*$/gm)) push(match[1]);
+  for (const match of String(text).matchAll(/href\s*=\s*["']?([^"'\s>]+)["']?/gi)) push(match[1]);
+  for (const match of String(text).matchAll(/<((?:[a-z][a-z0-9+.-]*:)[^>\s]+)>/gi)) push(match[1]);
+  if (includeBare) {
+    for (const match of String(text).matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) push(match[0]);
+    for (const match of String(text).matchAll(/(?:^|[\s(="'`])(\/\/[^\s<>"'`)\]]+)/g)) push(match[1]);
+    for (const match of String(text).matchAll(/www\.[^\s<>"'`)\]]+/gi)) push(match[0]);
+    for (const match of String(text).matchAll(/\b(?:javascript|data|vbscript|file|mailto)\s*:/gi)) push(match[0]);
   }
   return [...links];
 }
 
 function checkLinks(text, errors) {
-  // 僅掃描非 code fence 內容，避免測試證據中的一般網址造成誤判。
-  const scannable = String(text).replace(/```[\s\S]*?```/g, '');
-  for (const raw of findLinks(scannable)) {
-    const link = raw.replace(/^<|>$/g, '');
+  const source = String(text);
+  const fences = source.match(/```[\s\S]*?```/g) || [];
+  const unfenced = decodeEntities(source.replace(/```[\s\S]*?```/g, ''));
+  // fence 內僅檢核 markdown／autolink，避免測試證據中的一般網址誤判；fence 外則全域掃描。
+  const candidates = [
+    ...collectLinks(unfenced, { includeBare: true }),
+    ...collectLinks(decodeEntities(fences.join('\n')), { includeBare: false }),
+  ];
+  const seen = new Set();
+  for (const raw of candidates) {
+    const link = raw
+      .replace(/^<|>$/g, '')
+      .replace(/[.,;!?]+$/, '');
+    if (!link || seen.has(link)) continue;
+    seen.add(link);
     if (!EXTERNAL_LIKE_RE.test(link)) continue; // 僅沒有 scheme、// 或 www. 者視為 repo 相對路徑
     const allowed = repoGithubUrlRegex();
     if (!allowed || !allowed.test(link)) {

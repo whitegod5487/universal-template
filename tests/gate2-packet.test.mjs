@@ -144,6 +144,11 @@ test('validatePacket rejects bypass and external links but allows repo-relative 
     '<https://evil.example.com>',
     '[x](<//evil.example.com/a>)',
     'https://github.com/attacker/repo/issues/1',
+    '詳見https://evil.example.com/a',
+    '<a href=https://evil.example.com>x</a>',
+    '[x]:https://evil.example.com/steal',
+    'javascript&#58;alert(1)',
+    'https\\://evil.example.com/a',
   ]) {
     const packet = samplePacket({ risks: `見 ${bad}` });
     assert.ok(
@@ -158,8 +163,19 @@ test('validatePacket rejects bypass and external links but allows repo-relative 
   const relative = samplePacket({ risks: '見 [plan](plans/07-td-007-gate2-packet-plan.md)' });
   assert.equal(validatePacket(relative).ok, true);
 
-  const repoPr = samplePacket({ risks: '見 https://github.com/whitegod5487/universal-template/pull/16' });
-  assert.equal(validatePacket(repoPr).ok, true);
+  const remote = execFileSync('git', ['config', '--get', 'remote.origin.url'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  }).trim();
+  const slug = /github\.com[/:]([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/.exec(remote);
+  if (slug) {
+    const repoPr = samplePacket({ risks: `見 https://github.com/${slug[1]}/${slug[2]}/pull/16` });
+    assert.equal(validatePacket(repoPr).ok, true);
+  } else {
+    // 無 remote（fork／離線）時必須 fail-closed：任何 GitHub 連結都不得放行。
+    const anyPr = samplePacket({ risks: '見 https://github.com/someone/repo/pull/1' });
+    assert.equal(validatePacket(anyPr).ok, false);
+  }
 });
 
 test('re-review packets must carry previous finding IDs', () => {

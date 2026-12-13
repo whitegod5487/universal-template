@@ -286,12 +286,8 @@ export function runCiGuard(options = {}) {
       gate2PacketCheck = { checked: true, ok: result.ok, kind: result.kind, errors: safeErrors };
       for (const error of safeErrors) errors.push(`Gate 2 派工包驗證失敗：${error}`);
     } catch (error) {
-      gate2PacketCheck = {
-        checked: true,
-        ok: false,
-        kind: null,
-        errors: [`無法讀取派工包：${error instanceof Error ? error.message : String(error)}`],
-      };
+      const message = redactSecret(error instanceof Error ? error.message : String(error));
+      gate2PacketCheck = { checked: true, ok: false, kind: null, errors: [`無法讀取派工包：${message}`] };
       errors.push(gate2PacketCheck.errors[0]);
     }
   }
