@@ -20,7 +20,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactSecret } from './leader-ui.mjs';
@@ -70,9 +70,34 @@ export const REQUIRED_SECTIONS = [
 ];
 
 const HEADER_FIELD_RE = /^- ([a-z_]+):\s*(.*)$/;
-const REPO_GITHUB_URL_RE =
-  /^https:\/\/github\.com\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\/(pull|issues|commit)\/[A-Za-z0-9._-]+$/;
 const EXTERNAL_LIKE_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|www\.)/i;
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+let cachedRepoSlug;
+
+function repoGithubUrlRegex() {
+  if (cachedRepoSlug === undefined) {
+    try {
+      const remote = execFileSync('git', ['config', '--get', 'remote.origin.url'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        shell: false,
+      }).trim();
+      const match = /github\.com[/:]([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/.exec(remote);
+      cachedRepoSlug = match ? `${match[1]}/${match[2]}` : null;
+    } catch {
+      cachedRepoSlug = null;
+    }
+  }
+  if (!cachedRepoSlug) return null;
+  const [owner, repo] = cachedRepoSlug.split('/');
+  return new RegExp(
+    `^https://github\\.com/${escapeRegExp(owner)}/${escapeRegExp(repo)}/(pull|issues|commit)/[A-Za-z0-9._-]+$`,
+  );
+}
 
 function fail(code, message) {
   return Object.assign(new Error(message), { code });
@@ -108,7 +133,7 @@ function validatePath(p) {
 
 /** 將多行區塊中的清單項目轉義，避免偽造派工包標頭欄位。 */
 function quoteBlock(text) {
-  return redactSecret(text).replace(/^(- )/gm, '\\$1');
+  return redactSecret(text).replace(/^(- |#{1,6} |```)/gm, '\\$1');
 }
 
 export function buildPacket(input = {}) {
@@ -121,6 +146,7 @@ export function buildPacket(input = {}) {
   if (ownedPaths.length === 0) throw fail('BAD_OWNED_PATHS', 'owned_paths 不可為空');
   const outOfScope = String(input.outOfScope || '').trim();
   if (!outOfScope) throw fail('BAD_OUT_OF_SCOPE', 'out_of_scope 不可為空');
+  if (/[\r\n]/.test(outOfScope)) throw fail('BAD_OUT_OF_SCOPE', 'out_of_scope 不可含換行');
   const plan = String(input.plan || 'none').trim();
   if (!plan || /[\r\n]/.test(plan)) throw fail('BAD_PLAN', 'plan 不可為空或含換行');
 
@@ -199,9 +225,12 @@ export function parsePacket(text) {
 
 function findLinks(text) {
   const links = new Set();
-  for (const match of String(text).matchAll(/\]\(([^)\s]+)\)/g)) links.add(match[1]);
+  for (const match of String(text).matchAll(/\]\(\s*<?([^)>\s]+)>?\s*\)/g)) links.add(match[1]);
   for (const match of String(text).matchAll(/href\s*=\s*["']([^"']+)["']/gi)) links.add(match[1]);
   for (const match of String(text).matchAll(/(?:^|[\s(])((?:https?:)?\/\/[^\s)]+|www\.[^\s)]+)/gi)) {
+    links.add(match[1]);
+  }
+  for (const match of String(text).matchAll(/<((?:https?:\/\/|mailto:|javascript:|data:|vbscript:|file:)[^>\s]+)>/gi)) {
     links.add(match[1]);
   }
   for (const match of String(text).matchAll(/\b(?:javascript|data|vbscript|file|mailto):[^\s)]+/gi)) {
@@ -211,10 +240,14 @@ function findLinks(text) {
 }
 
 function checkLinks(text, errors) {
-  for (const link of findLinks(text)) {
+  // 僅掃描非 code fence 內容，避免測試證據中的一般網址造成誤判。
+  const scannable = String(text).replace(/```[\s\S]*?```/g, '');
+  for (const raw of findLinks(scannable)) {
+    const link = raw.replace(/^<|>$/g, '');
     if (!EXTERNAL_LIKE_RE.test(link)) continue; // 僅沒有 scheme、// 或 www. 者視為 repo 相對路徑
-    if (!REPO_GITHUB_URL_RE.test(link)) {
-      errors.push(`禁止外部連結（僅允許本 repo 相對路徑或 GitHub PR／Issue／Commit）：${link}`);
+    const allowed = repoGithubUrlRegex();
+    if (!allowed || !allowed.test(link)) {
+      errors.push(`禁止外部連結（僅允許本 repo 相對路徑或本 repo GitHub PR／Issue／Commit）：${link}`);
     }
   }
 }
@@ -314,8 +347,8 @@ export function validateReviewReport(text) {
     }
     if (severities.length !== ids.length) errors.push('每筆 finding 必須同時具備 id 與 severity');
   }
-  const securityFinding = /security[_-]?finding\s*[:：]\s*(?:yes|true|1)\b/i.test(source);
-  const reducedReview = /reduced[_-]?review\s*[:：]\s*(?:yes|true|1)\b/i.test(source);
+  const securityFinding = /security[-_]?finding["']?\s*[:：]\s*["']?(?:yes|true|1)\b/i.test(source);
+  const reducedReview = /reduced[-_]?review["']?\s*[:：]\s*["']?(?:yes|true|1)\b/i.test(source);
   if (securityFinding && reducedReview) {
     errors.push('SECURITY 類 finding 不得適用縮減重審（需三方全量重審）');
   }
@@ -369,7 +402,7 @@ export function resolveSafeOutPath(out) {
     throw fail('BAD_OUT', '--out 必須位於 repo 內（避免任意路徑覆寫）');
   }
   const firstSegment = rel.split(/[\\/]/)[0];
-  if (OUT_DENY_SEGMENTS.has(firstSegment)) {
+  if (OUT_DENY_SEGMENTS.has(firstSegment.toLowerCase())) {
     throw fail('BAD_OUT', `--out 不可寫入 ${firstSegment}/（紅線或 Git 中繼資料）`);
   }
   const dir = dirname(target);
@@ -382,6 +415,7 @@ export function resolveSafeOutPath(out) {
     }
   }
   if (existsSync(target)) {
+    if (lstatSync(target).isSymbolicLink()) throw fail('BAD_OUT', '--out 不可為 symlink');
     const head = readFileSync(target, 'utf8').slice(0, 64);
     if (!head.startsWith('# Gate 2 Review Packet')) {
       throw fail('BAD_OUT', '--out 目標已存在且非派工包，拒絕覆寫');
@@ -532,7 +566,11 @@ function main() {
       return;
     }
     try {
-      const source = readFileSync(resolve(process.cwd(), opts.file), 'utf8');
+      const filePath = resolve(process.cwd(), opts.file);
+      if (statSync(filePath).size > MAX_PACKET_BYTES) {
+        throw fail('FILE_TOO_LARGE', `檔案超過 ${MAX_PACKET_BYTES} bytes 上限`);
+      }
+      const source = readFileSync(filePath, 'utf8');
       const result = validateContent(source, { strict: opts.strict, kind: opts.kind });
       if (opts.json) {
         process.stdout.write(
@@ -541,7 +579,7 @@ function main() {
       } else if (result.ok) {
         process.stdout.write(`[gate2-packet] VALID kind=${result.kind}\n`);
       } else {
-        for (const error of result.errors) process.stderr.write(`[gate2-packet] ERROR: ${error}\n`);
+        for (const error of result.errors) process.stderr.write(`[gate2-packet] ERROR: ${redactSecret(error)}\n`);
       }
       process.exitCode = result.ok ? 0 : 1;
     } catch (error) {

@@ -274,13 +274,17 @@ export function runCiGuard(options = {}) {
   }
 
   let gate2PacketCheck = { checked: false, ok: true, kind: null, errors: [] };
+  if (options.gate2Kind && !options.gate2PacketPath) {
+    errors.push('--gate2-kind 需搭配 --gate2-packet');
+  }
   if (options.gate2PacketPath) {
     const packetPath = resolve(repoRoot, options.gate2PacketPath);
     try {
       const source = readFileSync(packetPath, 'utf8');
       const result = validateContent(source, { strict: true, kind: options.gate2Kind });
-      gate2PacketCheck = { checked: true, ok: result.ok, kind: result.kind, errors: result.errors };
-      for (const error of result.errors) errors.push(`Gate 2 派工包驗證失敗：${redactSecret(error)}`);
+      const safeErrors = result.errors.map((error) => redactSecret(error));
+      gate2PacketCheck = { checked: true, ok: result.ok, kind: result.kind, errors: safeErrors };
+      for (const error of safeErrors) errors.push(`Gate 2 派工包驗證失敗：${error}`);
     } catch (error) {
       gate2PacketCheck = {
         checked: true,

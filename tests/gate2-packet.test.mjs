@@ -140,6 +140,10 @@ test('validatePacket rejects bypass and external links but allows repo-relative 
     'javascript:alert(1)',
     'data:text/html,<script>alert(1)</script>',
     'mailto:attacker@example.com',
+    '[x](<https://evil.example.com/a>)',
+    '<https://evil.example.com>',
+    '[x](<//evil.example.com/a>)',
+    'https://github.com/attacker/repo/issues/1',
   ]) {
     const packet = samplePacket({ risks: `見 ${bad}` });
     assert.ok(
@@ -191,6 +195,7 @@ test('validateReviewReport blocks reduced re-review for SECURITY findings (case/
     ['security_finding: yes', 'reduced_review: yes'],
     ['security-finding: true', 'reduced-review: TRUE'],
     ['SECURITY_FINDING: 1', 'reduced_review : yes'],
+    ['securityFinding: "yes"', 'reducedReview: true'],
   ]) {
     const report = [
       'role: security',
@@ -246,6 +251,10 @@ test('ci-guard fail-closed: --gate2-packet requires a value and validates conten
     const bad = runCiGuard({ repoRoot: REPO_ROOT, gate2PacketPath: badPath });
     assert.equal(bad.gate2PacketCheck.ok, false);
     assert.equal(bad.ok, false);
+
+    const strayKind = runCiGuard({ repoRoot: REPO_ROOT, gate2Kind: 'packet' });
+    assert.equal(strayKind.ok, false);
+    assert.ok(strayKind.errors.some((e) => e.includes('--gate2-kind')));
 
     assert.throws(
       () => execFileSync(process.execPath, [join(REPO_ROOT, 'scripts', 'ci-guard.mjs'), '--gate2-packet'], {
