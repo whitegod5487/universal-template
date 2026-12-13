@@ -13,6 +13,7 @@
 | `02` | `TD-002` | [`02-td-002-harness-governance-v2-plan.md`](02-td-002-harness-governance-v2-plan.md) | `feat/td-002-harness-governance-v2` | 已完成（已合併至 `main`） |
 | `03` | `TD-005` | [`03-td-005-pr-title-convention-plan.md`](03-td-005-pr-title-convention-plan.md) | `feat/td-005-pr-title-convention` | 已完成（已合併至 `main`，`v0.2.1`） |
 | `04` | `TD-006` | [`04-td-006-leader-single-interface-plan.md`](04-td-006-leader-single-interface-plan.md) | `docs/td-006-leader-single-interface` | 已完成（已合併 `126db5e`，`v0.3.0`；post-merge Gate 2 三份 `APPROVE`、Gate 3 追認 `v0.3.6`） |
+| `08` | `TD-014` | [`08-td-014-leader-ui-plan.md`](08-td-014-leader-ui-plan.md) | `feat/td-014-leader-ui` | 實作完成，待 Gate 2／Gate 3（零依賴 TUI、session-only API Key） |
 
 ---
 

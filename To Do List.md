@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-014`
+> **下一個可用編號**：`TD-015`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -21,6 +21,14 @@
 ---
 
 ## 待辦項目（按優先次序排列）
+
+### [A] TD-014 — Leader UI（零依賴本機 TUI：Developer 輸入／Leader 輸出／API Key 安全輸入）
+- **原因**：Developer 需要可直接輸入需求、檢視 Leader 高信噪比輸出，並以安全方式提供 API Key；不得引入 Web Server、常駐程序或第三方依賴。
+- **擬做方向**：
+  1. 以 Node 內建 `readline`／`child_process` 實作 `scripts/leader-ui.mjs`：REPL、`--once`、`--status`、`--report`、`--dry-run`。
+  2. API Key 僅接受 `LEADER_UI_API_KEY`／`--key-env`／`--key-stdin`；禁止 `--api-key`；輸出全程 `redactSecret`；不落檔、不連網。
+  3. `tests/leader-ui.test.mjs` 覆蓋密鑰不洩漏、報告格式、dry-run 無副作用；`SECURITY.md` 補密鑰政策；`DECISIONS.md` 新增 `ADR-006`。
+- **Plan**：[`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)
 
 ### [B] TD-007 — Gate 2 派工包 CLI 與測試
 - **原因**：TD-006 D2 明定本次為 docs-only；Gate 2 A／B 審查均指出 Gate 2 Review Packet 目前僅有文件層規範，尚無機器強制檢核。
