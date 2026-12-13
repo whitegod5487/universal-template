@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { request } from 'node:http';
 import { createLeaderWebServer, normalizePort } from '../scripts/leader-ui-web.mjs';
 
 const TOKEN = 'test-token-abcdef123456';
@@ -32,6 +33,25 @@ before(async () => {
 after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
+
+function rawRequest(baseUrl, { path = '/', method = 'GET', headers = {} } = {}) {
+  const target = new URL(baseUrl);
+  return new Promise((resolve, reject) => {
+    const req = request(
+      { hostname: target.hostname, port: target.port, path, method, headers },
+      (res) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          text += chunk;
+        });
+        res.on('end', () => resolve({ status: res.statusCode, text }));
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
 
 test('leader-web serves HTML only with the session token', async () => {
   const unauth = await fetch(`${base}/`);
@@ -73,6 +93,69 @@ test('leader-web leader endpoint renders six-field reply and redacts key', async
   assert.match(data.reply, /## 里程碑摘要/);
   assert.match(data.reply, /\[REDACTED\]/);
   assert.ok(!data.reply.includes(secret));
+});
+
+test('leader-web rejects non-loopback Host and Origin headers', async () => {
+  const badHost = await rawRequest(base, {
+    path: '/api/status',
+    headers: { host: 'evil.example', 'x-session-token': TOKEN },
+  });
+  assert.equal(badHost.status, 403);
+
+  const badOrigin = await rawRequest(base, {
+    path: '/api/status',
+    headers: { host: '127.0.0.1', origin: 'http://evil.example', 'x-session-token': TOKEN },
+  });
+  assert.equal(badOrigin.status, 403);
+
+  const nullOrigin = await rawRequest(base, {
+    path: '/api/status',
+    headers: { host: '127.0.0.1', origin: 'null', 'x-session-token': TOKEN },
+  });
+  assert.equal(nullOrigin.status, 403);
+
+  const port = new URL(base).port;
+  const loopbackOrigin = await rawRequest(base, {
+    path: '/api/status',
+    headers: { host: '127.0.0.1', origin: `http://127.0.0.1:${port}`, 'x-session-token': TOKEN },
+  });
+  assert.equal(loopbackOrigin.status, 200);
+});
+
+test('leader-web sanitizes API keys out of the child-process environment', async () => {
+  let seenEnv = null;
+  const { server: envServer } = createLeaderWebServer({
+    token: TOKEN,
+    env: { PATH: process.env.PATH, HOME: 'home-dir', LEADER_UI_API_KEY: 'x', GITHUB_TOKEN: 'y', DB_PASSWORD: 'z' },
+    statusProvider: (childEnv) => {
+      seenEnv = childEnv;
+      return { activeLeases: [], scopeOverlaps: [], pairwiseConflicts: [] };
+    },
+  });
+  await new Promise((resolve) => envServer.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${envServer.address().port}`;
+  try {
+    const res = await fetch(`${origin}/api/status`, { headers: { 'x-session-token': TOKEN } });
+    assert.equal(res.status, 200);
+    assert.ok(seenEnv, 'status provider must receive an env object');
+    assert.equal(seenEnv.HOME, 'home-dir');
+    assert.ok(!Object.keys(seenEnv).some((name) => /(_API_KEY|_TOKEN|_SECRET|PASSWORD)$/i.test(name)));
+  } finally {
+    await new Promise((resolve) => envServer.close(resolve));
+  }
+});
+
+test('leader-web redacts secrets typed into the input field', async () => {
+  const secret = 'sk-live-ABCDEF1234567890';
+  const res = await fetch(`${base}/api/leader`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-session-token': TOKEN },
+    body: JSON.stringify({ input: `deploy with ${secret}`, key: '' }),
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.ok(!data.reply.includes(secret), 'input secrets must not be echoed back');
+  assert.match(data.reply, /\[REDACTED\]/);
 });
 
 test('leader-web report endpoint validates leader reports', async () => {

@@ -66,7 +66,9 @@
 - [ ] 僅接受 `Host`／`Origin` 為 `127.0.0.1`／`localhost`／`[::1]` 的請求；不送出 CORS 標頭；`GET /` 需 URL token。
 - [ ] 回應須含 `Content-Security-Policy`（`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`）、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Cache-Control: no-store`。
 - [ ] 請求 body 上限 64KB；超過回 `413`；靜態資源不得包含 token；瀏覽器以 `textContent` 渲染，禁用 `innerHTML`。
-- [ ] API Key 僅存在瀏覽器記憶體與單次請求 body；伺服器不落檔、不寫日誌、不回顯；回應一律經 `redactSecret`。
+- [ ] API Key 僅存在瀏覽器記憶體與單次請求 body；伺服器不落檔、不寫日誌、不回顯；回應一律經 `redactSecret`（含使用者貼進輸入框的密鑰）。
+- [ ] 子程序（`worktree-manager status --json`）環境須經 `sanitizeChildEnv` 過濾 `_API_KEY`／`_TOKEN`／`_SECRET`／`PASSWORD`，禁止把 Key 傳入子程序。
+- [ ] 啟動時輸出含一次性 session token 的 URL 屬必要 bootstrap 例外；僅限 stdout，不得寫入任何日誌檔；終端 scrollback 風險由文件提醒並於重啟時輪替 token。
 - [ ] 預設不呼叫任何外部 API；若未來引入，須另立 ADR、HTTPS allowlist、`--allow-network` 明確啟用、測試禁用真實網路。
 
 ### 領域 2：身份驗證、工作階段與權限控制（AuthN / Session / AuthZ）

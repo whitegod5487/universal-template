@@ -127,10 +127,11 @@
 3. CSP `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`，並附 `nosniff`、`no-referrer`、`no-store`。
 4. JSON body 上限 64KB，超出回 `413`；格式錯誤回固定 `invalid json`，不回顯請求原文。
 5. 瀏覽器以 `textContent` 渲染，禁用 `innerHTML`；API Key 僅存在頁面記憶體與單次請求。
-6. 不呼叫外部 API、不落檔、不寫日誌；錯誤訊息經 `redactSecret`。
+6. 不呼叫外部 API、不落檔、不寫日誌；錯誤訊息與輸入皆經 `redactSecret`。
+7. 子程序環境經 `sanitizeChildEnv` 過濾金鑰類變數（與 TUI 版一致）；API Key 不傳入 `worktree-manager` 子程序。
 
 ### 8.4 驗收
 
-- `node --test tests/leader-ui-web.test.mjs` 全數通過（token 閘門、Host/Origin、CSP、413、JSON 錯誤脫敏、token 轉義、埠驗證、空 token 拒絕）。
+- `node --test tests/leader-ui-web.test.mjs` 全數通過（token 閘門、非本機 Host/Origin 403、CSP 覆蓋、413、JSON 錯誤脫敏、輸入密鑰脫敏、子程序環境過濾、token 轉義、埠驗證、空 token 拒絕）。
 - CLI 啟動後可用瀏覽器完成「Developer 輸入 → Leader 輸出」，`Ctrl+C` 可正常關閉。
 - `ci-guard`、`verify-docs --strict`、`verify-scope` 通過；`git diff --check` 無空白錯誤。

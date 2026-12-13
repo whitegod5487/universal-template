@@ -14,13 +14,22 @@ import { fileURLToPath } from 'node:url';
 import {
   redactSecret,
   renderLeaderReply,
+  sanitizeChildEnv,
   summarizeStatus,
   validateReport,
 } from './leader-ui.mjs';
 
 const MAX_BODY = 64 * 1024;
+const MAX_KEY_LENGTH = 512;
 const TOKEN_HEADER = 'x-session-token';
 const DEFAULT_PORT = 4317;
+const CONTENT_SECURITY_POLICY =
+  "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const BASE_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
 
 const APP_CSS = `
 :root { color-scheme: dark; --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e9ef; --muted:#9aa3b2; --accent:#4f8cff; }
@@ -181,9 +190,8 @@ function json(res, status, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    ...BASE_HEADERS,
+    'Content-Security-Policy': CONTENT_SECURITY_POLICY,
   });
   res.end(body);
 }
@@ -238,22 +246,12 @@ export function createLeaderWebServer({
     const headerToken = req.headers[TOKEN_HEADER];
 
     if (req.method === 'GET' && url.pathname === '/style.css') {
-      res.writeHead(200, {
-        'Content-Type': 'text/css; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-      });
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', ...BASE_HEADERS });
       res.end(APP_CSS);
       return;
     }
     if (req.method === 'GET' && url.pathname === '/app.js') {
-      res.writeHead(200, {
-        'Content-Type': 'text/javascript; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-      });
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', ...BASE_HEADERS });
       res.end(APP_JS);
       return;
     }
@@ -264,17 +262,14 @@ export function createLeaderWebServer({
       }
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy':
-          "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        ...BASE_HEADERS,
+        'Content-Security-Policy': CONTENT_SECURITY_POLICY,
       });
       res.end(html(escapeHtml(token)));
       return;
     }
     if (req.method === 'GET' && url.pathname === '/favicon.ico') {
-      res.writeHead(204);
+      res.writeHead(204, BASE_HEADERS);
       res.end();
       return;
     }
@@ -286,10 +281,15 @@ export function createLeaderWebServer({
       json(res, 401, { ok: false, error: 'unauthorized' });
       return;
     }
+    if (req.method === 'POST' && Number(req.headers['content-length'] || 0) > MAX_BODY) {
+      req.resume();
+      json(res, 413, { ok: false, error: 'payload too large' });
+      return;
+    }
 
     if (req.method === 'GET' && url.pathname === '/api/status') {
       try {
-        const summary = summarizeStatus(statusProvider(env));
+        const summary = summarizeStatus(statusProvider(sanitizeChildEnv(env)));
         json(res, 200, { ok: true, summary: summary.text });
       } catch (error) {
         json(res, 500, { ok: false, error: `status failed (${error.code || 'UNKNOWN'})` });
@@ -301,8 +301,8 @@ export function createLeaderWebServer({
       try {
         const body = JSON.parse(await readBody(req));
         const input = String(body.input || '').slice(0, 4000);
-        const key = String(body.key || '');
-        const reply = redactSecret(renderLeaderReply(input), key);
+        const key = String(body.key || '').slice(0, MAX_KEY_LENGTH);
+        const reply = redactSecret(renderLeaderReply(redactSecret(input)), key);
         json(res, 200, { ok: true, reply });
       } catch (error) {
         json(res, error.status || 400, { ok: false, error: safeErrorMessage(error) });
@@ -392,6 +392,7 @@ function main() {
     process.stdout.write('[leader-web] 只在本機可用；請勿把含 token 的 URL 貼給他人。\n');
     if (opts.open) {
       try {
+        // URL is built from the validated port and a hex session token only; never pass user input here.
         if (process.platform === 'win32') {
           execFileSync('cmd', ['/c', 'start', '', url], { stdio: 'ignore' });
         } else if (process.platform === 'darwin') {
