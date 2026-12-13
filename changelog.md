@@ -5,6 +5,41 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.5 — 2026-12-14（審查協議條文加固 R-01～R-04 與 TD-006 B#1 關閉 — TD-008）
+
+統一 Tier 0／Tier 1／ADR 的縮減重審條文，補齊工件欄位、審查前建立、禁事後補記、repo 內連結與 SECURITY 全量重審 carve-out，並以測試守住跨文件一致性；同時關閉 TD-006 post-merge 稽核的 B#1。
+
+### 變更（Changed）
+
+- [`AGENTS.md`](AGENTS.md)：紅線 5 保留原有 Merge 三門檻，追加縮減重審工件規範（批准人／時間／受影響角色／理由／`reviewed_sha`、審查前建立、禁事後補記、Gate 3 與 `DECISIONS.md` 留痕、repo 內連結、SECURITY 不得縮減），行數維持 ≤120。
+- [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)：§5.2 補齊工件欄位與禁止事後補記；新增 §5.5「SECURITY 類 finding 一律三方全量重審，不得以任何理由縮減；涉及安全敏感檔之縮減工件自動失效」。
+- [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)：§6.6 同步為強化版條文，補齊工件、事前建立、內鏈與 SECURITY carve-out。
+- [`DECISIONS.md`](DECISIONS.md)：D5 對齊上述工件與 SECURITY 規則。
+- [`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)：D5 摘要（`:206`／`:460`）同步，避免援引較寬鬆版本。
+- [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)：新增跨文件一致性測試，涵蓋 AGENTS／REVIEW_AGENTS／MULTI／DECISIONS／plans 的工件欄位、事後補記、外部 URL 與 SECURITY carve-out；舊版內容必然失敗。
+
+### TD-006 B#1 關閉
+
+- `CI-TD006-01`／`GA-TD006-01`（B）：`AGENTS.md:23` 紅線 5 與 Tier 1／D5 縮減重審例外不一致 → 已由本 TD R-03 對齊，並同步 `MULTI_AGENT_ORCHESTRATION.md` §6.6。
+- `GA-TD006-02`（B）：`To Do List.md` 臨時歸檔例外 → 已由 TD-011 關閉。
+- 兩個 B 級關閉後，TD-006 進入三份重審；通過後再呈交 Gate 3 追認。
+
+### Gate 2（三份獨立審查，`reviewed_sha = 9f86fe9`）
+
+- Agent 1（安全）：`APPROVE`（初版 B 級已修復後重審通過）。
+- Agent 2（衝突與回歸）：`APPROVE`。
+- Agent 3（目標與防漂移）：`APPROVE`（R-01～R-04 全數達標）。
+- 0 個 A／B 級；C/D 級殘項（「核驗人」用語、commit 連結範圍、測試粒度、文件閉環）由 Gate 3 接受並留待後續文件潤飾。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（12/12，含新一致性測試）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`，`changelogChecked=true`）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td008b --main main`：PASS（`SCOPE_OK`，6 檔）。
+- `git merge-tree --write-tree 738d81b feat/td-008-review-protocol-hardening-v2`：exit 0（零衝突）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併，並接受 C/D 級殘項。
+
 ## v0.3.4 — 2026-12-14（TD-006 post-merge 治理缺口結案 — TD-011）
 
 處理 `TD-006` 在缺少本地 Gate 2 證據下已合併（`126db5e`）的治理缺口：補做 post-merge 三獨立審查、移除 `To Do List.md` 的「臨時歸檔」例外、更新交接索引狀態，並把 2 個 B 級 finding 對映到後續修復 TD。`v0.3.0` 歷史完全不動。
