@@ -37,18 +37,6 @@
 - **擬做方向**：同步修訂 [`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md)、[`DECISIONS.md`](DECISIONS.md)、[`AGENTS.md`](AGENTS.md) 與計畫書 D5 條文，並補相應機器檢核或測試。
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
-### [B] TD-011 — TD-006 Gate 3 與合併前置
-- **原因**：TD-006 尚待 Developer 明確批准 Gate 3，且合併與 rebase 順序、五項驗證重跑及 merge 後 worktree cleanup 尚須依序執行。
-- **擬做方向**：
-  - **先處置在飛分支**：`docs/td-007-add-post-gate3-check-todo`（租約 `worker-td007-todo`）目前也佔用 `TD-007`（Post-Gate-3 Pre-Merge Guard），與本清單衝突；Leader 裁決本清單 TD-007 歸 gate2-packet CLI，該分支須改號（使用其時點之下一可用編號）或關閉後，TD-006 方可 rebase／合併。
-  - **臨時歸檔回退**：Gate 3 批准與合併完成前，TD-006 屬**臨時歸檔**；若條目最終未合併，須回退至待辦區並更新 `changelog` 註記；或於檔頭第 5 行新增『經 Developer 明示可臨時歸檔』例外並留存批准連結。
-  1. Developer 明確批准 Gate 3。
-  2. 合併順序：先合併 TD-003（`worker-td003`），TD-006 再 rebase 至新 `origin/main`；預期衝突僅 `To Do List.md` 與 [`changelog.md`](changelog.md)（頂部條目），[`changelog.md`](changelog.md) 只可新增、歷史 byte 級凍結。
-  3. rebase 後重跑五項：`verify-docs --max-stale-days 90 --strict`、`ci-guard --base origin/main`、`node --test`、`verify-scope`、`merge-tree`，並補 `node --check`×6 與 `git diff --check`。
-  4. merge 後執行 worktree cleanup，清除 `.worktree-env.json` 舊租約殘留（狀態：待 Developer 批准／未開始）。
-- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
-- **加註**：（對映 O-03：Gate 3 報告須附前輪 A／B／C 報告）
-
 ### [B] TD-012 — Gate 3 核准後合併前防漂移與衝突複檢機制（Post-Gate-3 Pre-Merge Conflict Guard）
 - **原因**：在 Gate 2 審查通過後至 Gate 3 實際執行 Merge 之間，若有其他並發 PR 先行合併至 `main`，直接合併可能導致文字衝突、編號重複或未經重測的語意回歸。
 - **擬做方向**：
@@ -68,6 +56,17 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [B] TD-011 — TD-006 post-merge 治理缺口結案（Post-Merge Gate 2 Audit Closure）
+- **完成**：2026-12-14（v0.3.4）
+- **原因**：PR #6（TD-006）已合併（`126db5e`）但本地無三份填值 `reviewed_sha`／`APPROVE` 報告；post-merge 稽核結果為 2 `APPROVE` ＋ 1 `BLOCK`（2 個 B 級文件條文衝突）。
+- **實際內容**：
+  1. 移除 `To Do List.md` 的「臨時歸檔」例外，恢復「Gate 3 批准且 Merge 後方可移入已完成」單一規則。
+  2. 更新 [`plans/00-handoff-index.md`](plans/00-handoff-index.md) 的 TD-006 狀態為「已合併 `126db5e`；post-merge Gate 2 稽核中」。
+  3. 於 [`changelog.md`](changelog.md) `v0.3.4` 記錄三份 post-merge 稽核摘要、`CI-TD006-01`／`GA-TD006-01`／`GA-TD006-02` finding 定義與修復對映，以及 `O-03` 對映；未改寫 `v0.3.0`。
+  4. B#2（臨時歸檔例外）由本 TD 關閉；B#1（`AGENTS.md:23` 紅線 5 與 Tier 1 縮減重審衝突）由 `TD-008` R-03 修復後，重審 TD-006 並呈交 Gate 3 追認。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 7d27652`；0 個 A／B 級；D 級殘項已由 Gate 3 接受並於 changelog 補記。
+- **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
 
 ### [C] TD-009 — TD-006 文件清整（C 級殘項）
 - **完成**：2026-12-14（v0.3.3）
@@ -98,7 +97,7 @@
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
-- **完成**：2026-12-13（v0.3.0，待 Gate 2／Gate 3 批准）
+- **完成**：2026-12-13（v0.3.0；post-merge Gate 2 稽核中：B#2 已由 TD-011 關閉，B#1 待 TD-008 R-03 關閉後重審並呈交 Gate 3 追認）
 - **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務，降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
 - **實際內容**：
   1. 於 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) 建立 Leader 單一互動介面與純協調鐵律、Cut & Dispatch 契約、高信噪比彙報、Relay Request 接力協議與 Gate 2 自動調度流程。
