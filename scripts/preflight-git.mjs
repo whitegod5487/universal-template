@@ -31,6 +31,7 @@ import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SAFE_AGENT_ID_RE = /^[a-zA-Z0-9._-]+$/;
+const SAFE_REF_RE = /^[a-zA-Z0-9._/-]+$/;
 export const DEFAULT_TTL_HOURS = 4;
 export const VALID_LEASE_STATUSES = ['active', 'blocked', 'ready_for_review', 'approved'];
 
@@ -60,6 +61,22 @@ export function validateAgentId(agentId) {
     throw new Error(`無效的 agent-id（僅允許英數字、點、底線與連字號）：${String(agentId)}`);
   }
   return agentId;
+}
+
+/**
+ * Git 參照名稱（main／branch）白名單驗證，對齊 worktree-manager 之 validateGitRef。
+ * 錯誤訊息刻意不回顯原始輸入，避免將潛在敏感值或控制字元寫入終端／日誌。
+ */
+export function validateGitRef(refName, fieldLabel = 'Git 參照名稱') {
+  const raw = typeof refName === 'string' ? refName : String(refName ?? '');
+  const isValid =
+    raw.length > 0 && SAFE_REF_RE.test(raw) && !raw.startsWith('-') && !raw.includes('..');
+  if (!isValid) {
+    throw new Error(
+      `無效的 ${fieldLabel}：僅允許英數字與 . _ / -，不得以 '-' 開頭或包含 '..'（輸入長度 ${raw.length}）`,
+    );
+  }
+  return raw;
 }
 
 export function sanitizeBranchSlug(branchName) {
@@ -271,19 +288,23 @@ export function readAgentLeases(repoRoot, ttlHours = DEFAULT_TTL_HOURS, selfId =
 }
 
 export function detectBaseRef(repoRoot, preferredMain) {
-  const hasOriginMain = tryGit(['rev-parse', '--verify', `origin/${preferredMain}`], repoRoot);
+  const safeMain = validateGitRef(preferredMain || 'main', '--main');
+  const hasOriginMain = tryGit(
+    ['rev-parse', '--verify', '--end-of-options', `origin/${safeMain}`],
+    repoRoot,
+  );
   if (hasOriginMain.ok) {
-    return { mainBranch: preferredMain, baseRef: `origin/${preferredMain}` };
+    return { mainBranch: safeMain, baseRef: `origin/${safeMain}` };
   }
-  const hasLocalMain = tryGit(['rev-parse', '--verify', preferredMain], repoRoot);
+  const hasLocalMain = tryGit(['rev-parse', '--verify', '--end-of-options', safeMain], repoRoot);
   if (hasLocalMain.ok) {
-    return { mainBranch: preferredMain, baseRef: preferredMain };
+    return { mainBranch: safeMain, baseRef: safeMain };
   }
-  const hasMaster = tryGit(['rev-parse', '--verify', 'master'], repoRoot);
+  const hasMaster = tryGit(['rev-parse', '--verify', '--end-of-options', 'master'], repoRoot);
   if (hasMaster.ok) {
     return { mainBranch: 'master', baseRef: 'master' };
   }
-  return { mainBranch: preferredMain, baseRef: 'HEAD' };
+  return { mainBranch: safeMain, baseRef: 'HEAD' };
 }
 
 export function validateLeaseCollisions({
@@ -334,8 +355,20 @@ export function validateLeaseCollisions({
 
 export function inspectPreflight(options = {}) {
   const cwd = resolve(options.cwd || process.cwd());
-  const branchName = options.branch || '<type>/td-XXX-<slug>';
-  const preferredMain = options.main || 'main';
+  let branchName;
+  let preferredMain;
+  try {
+    preferredMain = validateGitRef(options.main || 'main', '--main');
+    branchName =
+      options.branch === undefined || options.branch === null || options.branch === ''
+        ? '<type>/td-XXX-<slug>'
+        : validateGitRef(options.branch, '--branch');
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
   const ttlHours = Number.isFinite(options.ttlHours) ? options.ttlHours : DEFAULT_TTL_HOURS;
   const selfId = options.self ? validateAgentId(options.self) : null;
 
@@ -438,10 +471,16 @@ export function claimLease({
   if (!VALID_LEASE_STATUSES.includes(status)) {
     throw new Error(`無效的租約狀態：${String(status)}`);
   }
+  const explicitBranch =
+    branch === undefined || branch === null || branch === ''
+      ? null
+      : validateGitRef(branch, 'branch');
   const { primaryRoot, repoRoot } = resolvePrimaryRoot(cwd);
   const resolvedTask = task || 'unspecified';
   const resolvedBranch =
-    branch || tryGit(['branch', '--show-current'], repoRoot).stdout || 'unspecified';
+    explicitBranch !== null
+      ? explicitBranch
+      : tryGit(['branch', '--show-current'], repoRoot).stdout || 'unspecified';
   const normalizedScopes = normalizeScopeList(paths ?? scopes);
 
   const { scopeWarnings } = validateLeaseCollisions({
