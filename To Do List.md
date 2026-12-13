@@ -4,8 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-012`
-> （若在飛分支 `docs/td-007-...` 改號為 `TD-012`，則遞延為 `TD-013`，以合併後 `verify-docs` 檢查為準）
+> **下一個可用編號**：`TD-013`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -49,6 +48,14 @@
   4. merge 後執行 worktree cleanup，清除 `.worktree-env.json` 舊租約殘留（狀態：待 Developer 批准／未開始）。
 - **Plan**：[`plans/04-td-006-leader-single-interface-plan.md`](plans/04-td-006-leader-single-interface-plan.md)
 - **加註**：（對映 O-03：Gate 3 報告須附前輪 A／B／C 報告）
+
+### [B] TD-012 — Gate 3 核准後合併前防漂移與衝突複檢機制（Post-Gate-3 Pre-Merge Conflict Guard）
+- **原因**：在 Gate 2 審查通過後至 Gate 3 實際執行 Merge 之間，若有其他並發 PR 先行合併至 `main`，直接合併可能導致文字衝突、編號重複或未經重測的語意回歸。
+- **擬做方向**：
+  1. 於 Gate 3 取得 Developer 明確批准後、實際執行 `gh pr merge`／`git merge` 之前，強制執行 `git fetch origin --prune` 並比對當前 `origin/main` SHA 與 Gate 2 審查時鎖定之 `baseSha`。
+  2. 若 `origin/main` 已推進，立即暫停合併並自動執行非破壞性 `git merge-tree --write-tree origin/main origin/<branch>` 及共享檔案語意重疊檢查（`To Do List.md`、`changelog.md`、`TD-XXX` 編號與資料庫 migration）；同步／rebase 最新 `origin/main`、重跑全套驗證（`verify-docs`、`ci-guard`、`verify-scope`、`node --test`）並重驗 Gate 2（至少 Agent 2；若解衝突涉及安全敏感檔須同步重驗 Agent 1）後方可合併。
+  3. 於 [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) 新增零依賴 `pre-merge-check` 子指令（支援 `--agent <id> --expected-base <sha>`），並同步更新 [`AGENTS.md`](AGENTS.md)、[`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md)、[`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md)、[`docs/REVIEW_AGENTS.md`](docs/REVIEW_AGENTS.md) 與 [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs)。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [C] TD-010 — Worktree／租約生命週期修正
 - **原因**：Worktree 內 `.worktree-env.json` 仍記舊租約 `architect-td006`（單一路徑），與 `.agent-locks/worker-td006.json`（11 路徑）不同步，`brief` 可能顯示過期 slot／scope；且 `--release`（[`scripts/preflight-git.mjs`](scripts/preflight-git.mjs)）與 `worktree-manager cleanup` 共用之 `releaseLease` 均未保留租約歷史（TD-006 過程曾釋放 `architect-td006`）。
