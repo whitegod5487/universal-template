@@ -5,6 +5,41 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.7 — 2026-12-14（Leader UI：零依賴本機 TUI 與 session-only API Key — TD-014）
+
+新增 Developer 可直接使用的本機 Leader UI：輸入需求／指令、取得固定六欄位 Leader 輸出，並以安全方式注入 API Key；維持零第三方依賴、不開 TCP 埠、不常駐、預設不連網。
+
+### 新增（Added）
+
+- [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)：零依賴 TUI（REPL、`--once`、`--status`、`--report`、`--dry-run`、`--help`）；API Key 僅接受 `LEADER_UI_API_KEY`／`--key-env`／`--key-stdin`，`--api-key` 與藏在其他選項值後的形式一律 exit 2；`redactSecret`／`SafeWriter` 覆蓋 stdout／stderr／REPL；`--dry-run` 只印命令、不建租約。
+- [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs)：密鑰不洩漏、argv 繞過、REPL 脫敏、報告格式、缺檔受控錯誤、dry-run 無副作用等 14 個測試。
+- [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)：目標、威脅模型、互動契約與驗收。
+
+### 變更（Changed）
+
+- [`README.md`](README.md)：檔案導覽與 Quick Start 加入 Leader UI 與測試。
+- [`SECURITY.md`](SECURITY.md)：新增本機 UI API Key 政策（來源、禁止落檔、redaction、截圖／history、網路例外）。
+- [`DECISIONS.md`](DECISIONS.md)：新增 `ADR-006`（零依賴 TUI、session-only Key、不連網）。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：納入 `leader-ui` 的 `node --check` 與測試。
+- [`plans/00-handoff-index.md`](plans/00-handoff-index.md)、[`To Do List.md`](To%20Do%20List.md)：登記並歸檔 `TD-014`。
+
+### Gate 2（三份獨立審查，`reviewed_sha = 5dccdf0`）
+
+- Agent 1（安全）：`APPROVE`（delta 重審；B 級「`--input --api-key=` 繞過／ENOENT 堆疊」已修復）。
+- Agent 2（衝突與回歸）：`APPROVE`（27/27 測試、`merge-tree` 對 base 零衝突）。
+- Agent 3（目標與防漂移）：`APPROVE`（AC 全數成立、無越界）。
+- 0 個 A／B 級；C/D/E 級為可用性與文件註記（錯誤碼保留、通道一致性、fixture 命名）。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node --check scripts/leader-ui.mjs`、`node --check tests/leader-ui.test.mjs`：PASS。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs`：PASS（27/27）。
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base origin/main`：PASS（`CI_GUARD_OK`）。
+- `node scripts/worktree-manager.mjs verify-scope --agent worker-td014 --main main`：PASS（`SCOPE_OK`，9 檔）。
+- `git merge-tree --write-tree 608bc15 feat/td-014-leader-ui`：exit 0（零衝突）。
+- Gate 3：Developer 於 2026-12-14 明確批准合併。
+
 ## v0.3.6 — 2026-12-14（TD-006 post-merge Gate 2 重審通過與 Gate 3 追認）
 
 完成 `TD-006` 的 post-merge 治理閉環：兩個 B 級 finding 已由 TD-011／TD-008 關閉，對目前 `main`（`be559b5`）重跑三份獨立審查，全數 `APPROVE`，並由 Developer 明確批准 Gate 3 追認。

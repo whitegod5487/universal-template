@@ -1,0 +1,85 @@
+# `TD-014` Plan — Leader UI（零依賴本機 TUI，Developer 輸入／Leader 輸出／API Key 安全輸入）
+
+> 對應待辦：[`To Do List.md`](../To%20Do%20List.md) — `TD-014`
+> 目標分支：`feat/td-014-leader-ui`
+> 前置：`TD-006`（Leader 單一互動介面）、`TD-008`（審查協議加固）
+
+## 1. 目標與非目標
+
+### 1.1 目標
+
+1. 提供 Developer 的本機輸入介面：自然語言需求、`/status`、`/help`、`/quit`。
+2. 提供 Leader 的固定輸出：里程碑摘要六欄位（狀態／任務／決策／風險／Gate 2-3／下一步）。
+3. API Key 僅接受環境變數或 `--key-stdin`；禁止命令列參數、禁止落檔、輸出全程脫敏。
+4. 維持零第三方依賴、不開 TCP 埠、不常駐、預設不連網。
+
+### 1.2 非目標
+
+1. 不呼叫任何外部 LLM API（`MVP` 無網路）。
+2. 不取代 Gate 1／Gate 2／Gate 3，不自動 Merge。
+3. 不提供 Web UI、不開 localhost server、不使用瀏覽器。
+4. 不持久化 API Key（無 OS keychain、無 `.env` 寫入）。
+
+## 2. Owned Paths
+
+| 檔案 | 動作 |
+| :--- | :--- |
+| `scripts/leader-ui.mjs` | 新增（零依賴 TUI） |
+| `tests/leader-ui.test.mjs` | 新增（單元＋CLI e2e） |
+| `plans/08-td-014-leader-ui-plan.md` | 新增（本檔） |
+| `plans/00-handoff-index.md` | 修改（登記 `08`／`TD-014`，避免孤兒計畫） |
+| `README.md` | 修改（檔案導覽與用法） |
+| `DECISIONS.md` | 修改（`ADR-006`） |
+| `SECURITY.md` | 修改（本機 UI 密鑰政策） |
+| `.github/workflows/ci.yml` | 修改（納入新測試） |
+| `changelog.md` | Gate 3 後補（本次不改；僅 Leader 於批准後新增頂部條目） |
+| `To Do List.md` | 修改（登錄／歸檔） |
+
+## 3. 威脅模型（API Key）
+
+| 風險 | 緩解 |
+| :--- | :--- |
+| 命令列參數進入 shell history | 明文禁止 `--api-key`，exit 2；只允許環境變數或 stdin |
+| 日誌／錯誤訊息洩漏 | 集中 `redactSecret`＋`SafeWriter`；錯誤訊息不含原值 |
+| 寫入 repo／`.env`／`.worktree-env.json` | 不提供持久化 API；不寫任何檔案 |
+| `--json` 或報告洩漏 | 輸出全部經過 redaction；報告驗證拒絕超長行與 `diff --git` |
+| 截圖／scrollback | 文件警告；不 echo stdin key；建議使用密碼管理器注入 |
+| 提示注入 | Leader 輸出與輸入皆視為純文字，不 `eval`、不執行指令 |
+| 網路外洩 | 預設不連網；本 MVP 無任何 `fetch`／`http` 呼叫 |
+
+## 4. 互動契約
+
+| 指令／參數 | 行為 | 副作用 |
+| :--- | :--- | :--- |
+| `node scripts/leader-ui.mjs` | TTY REPL；`/help`、`/status`、`/quit` | 無 |
+| `--once --input <file\|->` | 單次輸入並輸出 Leader 模板 | 無 |
+| `--status` | 讀取 `worktree-manager status --json` 並摘要 | 唯讀 |
+| `--report <file>` | 驗證 Leader 報告六欄位與長度 | 唯讀 |
+| `--dry-run <action>` | 印出 `worktree-manager` 命令，不執行 | 無 |
+| `--key-env <NAME>` | 指定 API Key 環境變數名稱（`A-Z0-9_`） | 無 |
+| `--key-stdin` | 從 stdin 讀取一行 Key | 無 |
+| `--api-key` | 拒絕（exit 2） | 無 |
+
+## 5. 驗收準則
+
+1. `--help` 顯示用法與 API Key 安全提醒。
+2. `--api-key <value>` exit 2，且 stdout／stderr 不含該值。
+3. `LEADER_UI_API_KEY` 或 `--key-stdin` 可用；`--key-env` 名稱非法時拒絕。
+4. 輸出中的 Key 與常見 Token 特徵一律 `[REDACTED]`。
+5. `--report` 缺欄位／含 `diff --git`／超長行時 exit 1。
+6. `--dry-run` 只印命令，不建立租約。
+7. 無新增第三方依賴、無網路呼叫、無檔案持久化。
+8. `node --test`、`verify-docs --strict`、`ci-guard`、`verify-scope` 全數通過。
+
+## 6. 安全與 Gate 2 重點
+
+- Agent 1：Key 是否可能經 argv／日誌／檔案洩漏；redaction 是否可被繞過；是否有網路呼叫。
+- Agent 2：CLI exit code、跨平台（Windows `cmd.exe`）、測試隔離、無殘留鎖檔。
+- Agent 3：是否只做 TD-014 範圍、未改寫 Gate 1-3、未把 UI 當成自動 Merge 工具。
+
+## 7. 已知限制
+
+- 不支援隱藏 TTY 輸入；Key 請用環境變數或 `--key-stdin`。
+- 無持久化 Key；每次啟動重新注入。
+- 無外部 LLM 呼叫；Leader 輸出為規則式模板，待未來 TD 擴充。
+- 終端 scrollback 無法清除，文件已提醒。

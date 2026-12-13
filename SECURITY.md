@@ -52,6 +52,14 @@
 - [ ] 新增／修改程式碼內**零**硬編碼 API Key、JWT Secret、Session Secret、密碼、資料庫連線字串或 Bearer Token。
 - [ ] 日誌輸出、錯誤堆疊（stack trace）、API 回應或文件範例中，已移除或脫敏真實憑證、Token、Cookie 與個人敏感資料（PII）。
 
+#### 本機 Leader UI API Key 補充（`TD-014`）
+
+- [ ] 僅接受環境變數（`LEADER_UI_API_KEY`／`--key-env`）或 `--key-stdin`；**禁止** `--api-key` 等命令列參數，避免 shell history 洩漏。
+- [ ] API Key 不得寫入任何 repo 檔案、`.env`、`.worktree-env.json`、日誌、報告或 `changelog`；本 UI 不提供持久化。
+- [ ] 所有 stdout／stderr／錯誤訊息必須經 `redactSecret` 與 `SafeWriter`，將 Key 與常見 Token 特徵替換為 `[REDACTED]`。
+- [ ] 本機 UI 預設不連網、不開 TCP 埠；若未來引入外部 API，須另立 ADR、固定 HTTPS allowlist、`--allow-network` 明確啟用、測試禁用真實網路。
+- [ ] 文件必須提醒截圖、終端 scrollback 與 shell history 仍屬人類操作風險，建議以密碼管理器注入環境變數。
+
 ### 領域 2：身份驗證、工作階段與權限控制（AuthN / Session / AuthZ）
 - [ ] 所有新增或修改之端點／指令／操作均明確套用認證檢查（未登入一律回 `401`，不洩漏內部狀態）。
 - [ ] 明確實施角色與資源擁有權檢查（RBAC / ABAC / **IDOR 防護**：不可僅憑傳入 `id` 讀取或修改他人資源）。

@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-014`
+> **下一個可用編號**：`TD-015`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -47,6 +47,16 @@
 ## 已完成項目
 
 > 已完成項目由上方「待辦項目」移至此區（最新完成排最前，保留原編號與優先級，並補註完成日期與版本號，不刪除亦不重用編號）。
+
+### [A] TD-014 — Leader UI（零依賴本機 TUI：Developer 輸入／Leader 輸出／API Key 安全輸入）
+- **完成**：2026-12-14（v0.3.7）
+- **原因**：Developer 需要可直接輸入需求、檢視 Leader 高信噪比輸出，並以安全方式提供 API Key；不得引入 Web Server、常駐程序或第三方依賴。
+- **實際內容**：
+  1. 新增 [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs)：REPL、`--once`、`--status`、`--report`、`--dry-run`、`--help`；Leader 固定六欄位輸出。
+  2. API Key 僅接受 `LEADER_UI_API_KEY`／`--key-env`／`--key-stdin`；`--api-key`（含藏在其他選項值後）一律 exit 2；`redactSecret`／`SafeWriter` 覆蓋所有輸出；不落檔、不連網、不開埠。
+  3. [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) 27/27 測試；[`SECURITY.md`](SECURITY.md) 補密鑰政策；[`DECISIONS.md`](DECISIONS.md) 新增 `ADR-006`；README／CI 同步。
+- **Gate 2**：三份獨立 `APPROVE`（安全／衝突與回歸／目標與防漂移），`reviewed_sha = 5dccdf0`；0 個 A／B 級；C/D/E 由 Gate 3 接受。
+- **Plan**：[`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md)
 
 ### [B] TD-008 — 審查協議條文加固（R-01～R-04）
 - **完成**：2026-12-14（v0.3.5）

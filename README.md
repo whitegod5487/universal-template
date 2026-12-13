@@ -56,6 +56,7 @@ flowchart TD
 | [`DECISIONS.md`](DECISIONS.md) | 未確認預設（D）、已確認架構決定（ADR）與安全例外記錄 |
 | [`plans/00-handoff-index.md`](plans/00-handoff-index.md) | 計劃書總覽索引與規劃→實作交接紅線 |
 | [`plans/_template-plan.md`](plans/_template-plan.md) | 單一任務詳細計劃書藍圖（含 `Owned Paths`、`Out-of-Scope`、安全觸點與驗收指令） |
+| [`plans/08-td-014-leader-ui-plan.md`](plans/08-td-014-leader-ui-plan.md) | `TD-014` Leader UI 計畫：零依賴 TUI、session-only API Key、威脅模型與驗收 |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Actions CI 工作流程（最小權限、SHA 釘選、`verify-docs` + `project-checks`） |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | GitHub Pull Request 範本（含範圍驗證、CI 守衛、Gate 1/2/3 核對欄） |
 | [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml) | GitHub Issue 表單範本：缺陷／無障礙障礙回報（含無密鑰／PII 衛生檢核）、[功能提案](.github/ISSUE_TEMPLATE/feature_request.yml)與[通報設定](.github/ISSUE_TEMPLATE/config.yml) |
@@ -65,8 +66,10 @@ flowchart TD
 | [`scripts/worktree-manager.mjs`](scripts/worktree-manager.mjs) | 零依賴多 Worktree 並行與 Leader 編排協調器（8 大子指令與 `N×N` 衝突矩陣） |
 | [`scripts/ci-guard.mjs`](scripts/ci-guard.mjs) | 零依賴 CI 安全紅線、高風險密鑰特徵與 `changelog.md` 歷史不可變守衛 |
 | [`scripts/verify-docs.mjs`](scripts/verify-docs.mjs) | 零依賴全庫文檔防腐化驗證器（行數預算、防漂移結構、死鏈、導覽同步、記憶新鮮度） |
+| [`scripts/leader-ui.mjs`](scripts/leader-ui.mjs) | 零依賴本機 Leader TUI：Developer 輸入、Leader 模板輸出、session-only API Key 與輸出脫敏（不連網、不開埠） |
 | [`tests/baseline.test.mjs`](tests/baseline.test.mjs) | 零依賴基線驗證與零殘留佔位符測試 |
 | [`tests/governance-scripts.test.mjs`](tests/governance-scripts.test.mjs) | 零依賴治理腳本與多 Worktree 編排整合測試套件 |
+| [`tests/leader-ui.test.mjs`](tests/leader-ui.test.mjs) | Leader UI 單元與 CLI 測試（密鑰不洩漏、報告驗證、dry-run 無副作用） |
 
 ---
 
@@ -75,12 +78,15 @@ flowchart TD
 ```bash
 node scripts/verify-docs.mjs --max-stale-days 90
 node scripts/ci-guard.mjs --base origin/main
+node scripts/leader-ui.mjs --help
 node --check scripts/preflight-git.mjs
 node --check scripts/worktree-manager.mjs
 node --check scripts/ci-guard.mjs
 node --check scripts/verify-docs.mjs
+node --check scripts/leader-ui.mjs
 node --check tests/baseline.test.mjs
 node --check tests/governance-scripts.test.mjs
-node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs
+node --check tests/leader-ui.test.mjs
+node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs tests/leader-ui.test.mjs
 node scripts/worktree-manager.mjs status --main main
 ```

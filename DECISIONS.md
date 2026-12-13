@@ -25,6 +25,7 @@
 | ADR-003 | 2026-12-13 | `AGENTS.md` 三層漸進式披露與防漂移專案記憶架構 | 將 `AGENTS.md` 精簡為 `<= 120` 行 Tier 0 路由憲章，詳細規範下放至 Tier 1 手冊；並建立 `docs/agent-notes/PROJECT_CONTEXT.md`（Non-Goals 與 Core Invariants）及綁定 `Scope Paths`／`Last Verified` 的主題記憶，以 `verify-docs.mjs` 自動守護容量與新鮮度。 | 若過期天數設太短會增加維護成本，故預設 90 天；回滾僅需調整 `verify-docs.mjs` 檢查上限或回復單一檔案架構。 |
 | ADR-004 | 2026-12-13 | Leader-Worker 多 Worktree 編排、`ownedPaths` 範圍守衛與 CI 防腐自動化 | 主工作區固定由 Leader 保持乾淨 `main` 控制平面，Worker 全數於獨立 Worktree（具專屬 Slot 與連接埠偏移 `.worktree-env.json`）並行開發；透過 `worktree-manager.mjs` 實作 `brief`/`checkpoint`/`verify-scope`/`status`（含 `N×N` `git merge-tree` 衝突矩陣），並以最小權限＋SHA 釘選的 `.github/workflows/ci.yml` 與 `ci-guard.mjs` 強制把關。 | 全套為零依賴 CLI，不引入守護程序風險；若需暫停範圍強制卡控可不傳 `--paths`，回滾可直接移除 CI workflow 與新腳本。 |
 | ADR-005 | 2026-12-13 | Leader 作為 Developer 單一互動介面與 Gate 2 自動調度協議（`TD-006`） | Developer 只與 Leader 互動；Leader 禁止撰寫業務碼；所有任務以 Cut & Dispatch 契約派工；Worker 完成 Gate 1＋`verify-scope` 後由 Leader／Review Dispatcher 自動派三個全新上下文獨立審查員；三份 `APPROVE` 後才呈交 Gate 3，Developer 保留最終 Merge 權。 | 降低 Developer 認知負擔、避免多 Agent 範圍重疊並確保實作與審查自動銜接；風險為 Leader 成為瓶頸、彙報過度壓縮與 Dispatcher 界線模糊，以固定模板、三份獨立報告與 Gate 3 人類批准緩解。回滾僅需反轉本 ADR 與相關手冊段落，無資料遷移。 |
+| ADR-006 | 2026-12-14 | Leader UI 採零依賴本機 TUI 與 session-only API Key（`TD-014`） | 以 Node 內建 `readline`／`child_process` 實作本機 TUI；Developer 輸入、Leader 以固定六欄位模板輸出；API Key 僅接受環境變數或 `--key-stdin`，禁止命令列參數、禁止落檔、輸出全程脫敏；預設不連網、不開 TCP 埠、不常駐。 | 符合零依賴與無守護程序不變量；避免 Web UI 的 CSRF／XSS／埠掃描面；限制為無持久化 Key、無外部 LLM 呼叫、無隱藏 TTY 輸入。若未來需 Web UI 或外部 API，須另立 ADR 並重新安全審查。 |
 
 ### ADR-005 決策明細（`TD-006` / D1–D8）
 
