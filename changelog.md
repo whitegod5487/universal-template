@@ -5,6 +5,36 @@
 - 每個完成／交付的階段必須於本檔**最頂部**新增條目（日期、版本、變更摘要、安全審查註記與實測證據）。
 - **嚴禁修改或重寫任何過往歷史版本條目**；無內容之小節請省略。
 
+## v0.3.6 — 2026-12-14（TD-006 post-merge Gate 2 重審通過與 Gate 3 追認）
+
+完成 `TD-006` 的 post-merge 治理閉環：兩個 B 級 finding 已由 TD-011／TD-008 關閉，對目前 `main`（`be559b5`）重跑三份獨立審查，全數 `APPROVE`，並由 Developer 明確批准 Gate 3 追認。
+
+### 重審結果（三份獨立審查，`reviewed_sha = be559b5`）
+
+| 角色 | Verdict | 前次 finding | 結論 |
+| :--- | :--- | :--- | :--- |
+| Agent 1（安全） | `APPROVE` | `CI-TD006-01`／`GA-TD006-01` → `FIXED`；`GA-TD006-02` → `FIXED` | 五份治理文件條文一致；無臨時歸檔例外 |
+| Agent 2（衝突與回歸） | `APPROVE` | 同上 → `FIXED` | 12/12 測試、`merge-tree` 零衝突、11 檔 docs-only、歷史 changelog 未改寫 |
+| Agent 3（目標與防漂移） | `APPROVE` | 同上 → `FIXED` | `plans/04...` §1.7 十項驗收全數達標 |
+
+### 變更（Changed）
+
+- [`To Do List.md`](To%20Do%20List.md)：`TD-006` 完成行更新為「Gate 3 追認完成（`v0.3.6`）、三份 `APPROVE`、`reviewed_sha = be559b5`、B#1／B#2 已關閉」。
+- [`plans/00-handoff-index.md`](plans/00-handoff-index.md)：`04`／`TD-006` 狀態更新為「已完成；post-merge Gate 2 三份 `APPROVE`、Gate 3 追認（`v0.3.6`）」。
+
+### 殘留 C/D/E 級（非阻斷，已記錄）
+
+- `plans/04...:429` 章節殘句、`docs/REVIEW_AGENTS.md:28` 硬編 `plans/04` 路徑、`v0.3.0` 錨點 4/4 歷史註記、`REVIEW_AGENTS.md:87` 章節號引用等，留待後續文件潤飾 TD。
+
+### 測試與驗證（Tests / Evidence）
+
+- `node scripts/verify-docs.mjs --max-stale-days 90 --strict`：PASS（`DOCS_VERIFY_OK`）。
+- `node scripts/ci-guard.mjs --base 79cf10a`：PASS（`CI_GUARD_OK`，`changelogChecked=true`）。
+- `node --test tests/baseline.test.mjs tests/governance-scripts.test.mjs`：PASS（12/12）。
+- `git diff --check 79cf10a..126db5e`：PASS（無空白錯誤）。
+- `git merge-tree --write-tree 126db5e be559b5`：exit 0（零衝突）。
+- Gate 3：Developer 於 2026-12-14 明確批准 TD-006 追認。
+
 ## v0.3.5 — 2026-12-14（審查協議條文加固 R-01～R-04 與 TD-006 B#1 關閉 — TD-008）
 
 統一 Tier 0／Tier 1／ADR 的縮減重審條文，補齊工件欄位、審查前建立、禁事後補記、repo 內連結與 SECURITY 全量重審 carve-out，並以測試守住跨文件一致性；同時關閉 TD-006 post-merge 稽核的 B#1。

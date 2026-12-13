@@ -100,7 +100,7 @@
 - **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ### [B] TD-006 — Leader Agent 作為 Developer 統一互動介面（純編排不寫碼、多工拆解派工與 Agent 自主協作／調度 Gate 2）
-- **完成**：2026-12-13（v0.3.0；post-merge Gate 2 稽核中：B#2 已由 TD-011 關閉，B#1 已由 TD-008 R-03 關閉；待三份重審並呈交 Gate 3 追認）
+- **完成**：2026-12-13（v0.3.0；post-merge Gate 2 三份 `APPROVE`、`reviewed_sha = be559b5`；B#1 由 TD-008、B#2 由 TD-011 關閉；Gate 3 追認 `v0.3.6`）
 - **原因**：讓 Developer 只需與單一 Leader 互動即可同時推進多項任務，降低人工追蹤多個並發 Agent 的認知負擔，並確保實作與獨立審查能自動銜接。
 - **實際內容**：
   1. 於 [`docs/MULTI_AGENT_ORCHESTRATION.md`](docs/MULTI_AGENT_ORCHESTRATION.md) 建立 Leader 單一互動介面與純協調鐵律、Cut & Dispatch 契約、高信噪比彙報、Relay Request 接力協議與 Gate 2 自動調度流程。
