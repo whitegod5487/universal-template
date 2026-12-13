@@ -316,7 +316,7 @@ node scripts/worktree-manager.mjs verify-scope --agent <agent-id>
 
 - [x] 開工前已執行 `scripts/preflight-git.mjs` 並正確於獨立 Branch / Worktree 開發
 - [x] **Gate 1**：已完成任務前自我安全審查（[`SECURITY.md`](../SECURITY.md)），無未解決 A/B 級問題
-- [ ] **Gate 2 — Agent 1（獨立安全審查員）**：`APPROVE`
-- [ ] **Gate 2 — Agent 2（獨立衝突與回歸測試員）**：`APPROVE`（`git merge-tree` 零衝突 ＋ 全套測試實跑通過）
-- [ ] **Gate 2 — Agent 3（獨立目標達成驗證員）**：`APPROVE`（目標、防漂移邊界與文件閉環全部達標）
-- [ ] **Gate 3 — Developer（人類開發者）**：已明確確認無衝突且方案可行，批准 Merge
+- [x] **Gate 2 — Agent 1（獨立安全審查員）**：`APPROVE`
+- [x] **Gate 2 — Agent 2（獨立衝突與回歸測試員）**：`APPROVE`（`git merge-tree` 零衝突 ＋ 全套測試實跑通過）
+- [x] **Gate 2 — Agent 3（獨立目標達成驗證員）**：`APPROVE`（目標、防漂移邊界與文件閉環全部達標）
+- [x] **Gate 3 — Developer（人類開發者）**：已明確確認無衝突且方案可行，批准 Merge

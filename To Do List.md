@@ -4,7 +4,7 @@
 > 「待辦項目」先按輕重緩急分級（**A → B → C → D → E**）排列，同一級別內再按重要／關鍵程度由高至低排列（**不按 `TD-XXX` 編號大小排序**）。
 > 每完成一項並寫入 [`changelog.md`](changelog.md) 及通過四方 Merge Gate 後，**不可刪除**，改為移至本檔下方「已完成項目」最前並註明完成日期與版本號。
 >
-> **下一個可用編號**：`TD-003`
+> **下一個可用編號**：`TD-005`
 
 ### 輕重緩急分級說明（A → B → C → D → E）
 
@@ -22,7 +22,15 @@
 
 ## 待辦項目（按優先次序排列）
 
-（目前無待辦項目）
+### [D] TD-003 — `worktree-manager.mjs` 清理主工作區防護路徑大小寫正規化（`SEC-1`）
+- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/worktree-manager.mjs:500`）：`cleanupManagedWorktree` 比對 `targetWt === primaryRoot` 尚未套用同檔 `pathKey()` 大小寫正規化，Windows 上若磁碟機代號大小寫不同可能略過早期防護（雖由 `git worktree remove` 原生拒絕，但統一正規化更嚴謹）。
+- **擬做方向**：將 `targetWt === primaryRoot` 改為 `pathKey(targetWt) === pathKey(primaryRoot)`，並補齊對應單元測試。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
+
+### [D] TD-004 — `preflight-git.mjs` 補齊 `main`／`branch` 參數白名單驗證（`SEC-2`）
+- **原因**：Gate 2 Agent 1 安全審查建議（`scripts/preflight-git.mjs:273-287, 423-455`）：`inspectPreflight` 之 `options.main` 及 `claimLease` 之 `branch` 尚未比照 `worktree-manager.mjs` 實施 `SAFE_REF_RE` 及禁前導 `-` 檢查。
+- **擬做方向**：對齊 `validateGitRef` 白名單檢核並對傳入 ref 的 Git 子指令加上參數安全邊界。
+- **Plan**：[`plans/_template-plan.md`](plans/_template-plan.md)
 
 ---
 
